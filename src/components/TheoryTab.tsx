@@ -17,6 +17,7 @@ import {
 import confetti from 'canvas-confetti';
 import { SessionData, SessionSlide } from '../types';
 import { sessionSupplements } from '../data/elearningContent';
+import { InteractiveTheoryExample } from './InteractiveTheoryExample';
 
 interface TheoryTabProps {
   session: SessionData;
@@ -183,11 +184,11 @@ export const TheoryTab: React.FC<TheoryTabProps> = ({
           ))}
         </ul>
 
-        {/* Interactive Authoring Callouts: Ejemplo Aplicado & Error Frecuente */}
+        {/* Interactive Authoring Callouts: Ejemplo Aplicado (Gráfico Interactivo) & Error Frecuente */}
         {(currentSlide.keyExample || currentSlide.commonMistake) && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-3 items-start">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 mb-3 items-start">
             {currentSlide.keyExample && (
-              <div className="bg-[#f4f9f6] border border-emerald-200/80 rounded-xl overflow-hidden">
+              <div className="lg:col-span-7 bg-[#f4f9f6] border border-emerald-200/80 rounded-xl overflow-hidden">
                 <button
                   type="button"
                   onClick={() => setShowExample(prev => !prev)}
@@ -195,20 +196,23 @@ export const TheoryTab: React.FC<TheoryTabProps> = ({
                 >
                   <span className="flex items-center gap-1.5">
                     <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
-                    Ejemplo Aplicado en Clase
+                    Ejemplo Aplicado en Clase (Gráfico Interactivo)
                   </span>
                   <span className="text-[10px] text-emerald-600">{showExample ? 'Ocultar' : 'Ver'}</span>
                 </button>
                 {showExample && (
-                  <p className="px-3 pb-2.5 text-[11px] text-emerald-950/85 leading-relaxed">
-                    {currentSlide.keyExample}
-                  </p>
+                  <div className="px-3 pb-3 space-y-2.5">
+                    <p className="text-[11px] text-emerald-950/85 leading-relaxed">
+                      {currentSlide.keyExample}
+                    </p>
+                    <InteractiveTheoryExample sessionId={session.id} slideIdx={safeIdx} />
+                  </div>
                 )}
               </div>
             )}
 
             {currentSlide.commonMistake && (
-              <div className="bg-[#fff5f5] border border-rose-200/80 rounded-xl overflow-hidden">
+              <div className="lg:col-span-5 bg-[#fff5f5] border border-rose-200/80 rounded-xl overflow-hidden">
                 <button
                   type="button"
                   onClick={() => setShowMistake(prev => !prev)}
