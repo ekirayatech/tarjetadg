@@ -80,7 +80,10 @@ export const AudioSettingsModal: React.FC<AudioSettingsModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs transition-opacity">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-xs transition-opacity"
+      onClick={onClose}
+    >
       <div 
         className="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-lg w-full overflow-hidden flex flex-col max-h-[90vh] animate-in fade-in zoom-in-95 duration-150"
         onClick={(e) => e.stopPropagation()}
@@ -112,7 +115,7 @@ export const AudioSettingsModal: React.FC<AudioSettingsModalProps> = ({
             <label className="font-bold text-blue-950 uppercase tracking-wider text-[11px] flex items-center gap-1.5">
               <Gauge className="w-3.5 h-3.5 text-amber-600" /> Motor de Síntesis de Voz
             </label>
-            <div className="grid grid-cols-2 gap-2.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               
               {/* Opción A: Gemini AI Flash-Lite */}
               <button
@@ -172,7 +175,7 @@ export const AudioSettingsModal: React.FC<AudioSettingsModalProps> = ({
             <label className="font-bold text-blue-950 uppercase tracking-wider text-[11px] flex items-center gap-1.5">
               <Smile className="w-3.5 h-3.5 text-amber-600" /> Tono de la Voz Latina
             </label>
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
               <button
                 type="button"
                 onClick={() => setTone('warm_educator')}
@@ -256,7 +259,7 @@ export const AudioSettingsModal: React.FC<AudioSettingsModalProps> = ({
           </div>
 
           {/* 4. CONTROLES FINOS: VELOCIDAD Y PITCH (TONALIDAD) */}
-          <div className="grid grid-cols-2 gap-4 pt-1">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
             
             {/* Velocidad */}
             <div className="space-y-1.5">
@@ -323,7 +326,7 @@ export const AudioSettingsModal: React.FC<AudioSettingsModalProps> = ({
         </div>
 
         {/* MODAL FOOTER */}
-        <div className="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-3">
+        <div className="px-4 sm:px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2.5">
           <button
             type="button"
             onClick={handleTestVoice}

@@ -150,7 +150,10 @@ export const DossierModal: React.FC<DossierModalProps> = ({
   const unlockedPct = Math.round((unlockedCount / badges.length) * 100);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-900/70 backdrop-blur-xs overflow-y-auto print:static print:inset-auto print:p-0 print:bg-white print:overflow-visible">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-6 bg-slate-900/70 backdrop-blur-xs overflow-y-auto print:static print:inset-auto print:p-0 print:bg-white print:overflow-visible"
+      onClick={onClose}
+    >
       <div 
         className="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-3xl w-full overflow-hidden flex flex-col my-auto max-h-[95vh] animate-in fade-in zoom-in-95 duration-150 print:shadow-none print:border-0 print:max-h-none print:max-w-none print:overflow-visible print:rounded-none"
         onClick={(e) => e.stopPropagation()}
@@ -428,12 +431,12 @@ export const DossierModal: React.FC<DossierModalProps> = ({
         {/* VISTA 2: PRINTABLE DOSSIER DOCUMENT (A4 Proportion)          */}
         {/* ============================================================ */}
         {activeView === 'dossier' && (
-          <div className="p-6 sm:p-8 overflow-y-auto space-y-6 text-[#2e251e] bg-[#fffdfa] print:overflow-visible print:bg-white print:p-2" id="dossier-print-area">
+          <div className="p-4 sm:p-8 overflow-y-auto space-y-6 text-[#2e251e] bg-[#fffdfa] print:overflow-visible print:bg-white print:p-2" id="dossier-print-area">
             
             {/* INSTITUTIONAL HEADER */}
-            <div className="flex justify-between items-start border-b-2 border-purple-200/80 pb-4">
+            <div className="flex flex-col sm:flex-row justify-between items-start gap-3 border-b-2 border-purple-200/80 pb-4 print:flex-row">
               <div className="flex items-center gap-3">
-                <div className="w-12 h-12 bg-[#4a4e69] text-purple-200 rounded-xl flex items-center justify-center text-2xl font-black border border-purple-300">
+                <div className="w-12 h-12 bg-[#4a4e69] text-purple-200 rounded-xl flex items-center justify-center text-2xl font-black border border-purple-300 shrink-0">
                   <GraduationCap className="w-7 h-7" />
                 </div>
                 <div>
@@ -449,7 +452,7 @@ export const DossierModal: React.FC<DossierModalProps> = ({
                 </div>
               </div>
 
-              <div className="text-right space-y-0.5">
+              <div className="sm:text-right print:text-right space-y-0.5">
                 <span className="text-[10px] bg-purple-50 text-purple-800 px-2 py-0.5 rounded-full font-bold uppercase tracking-wider border border-purple-200">
                   INFORME TÉCNICO A4
                 </span>
@@ -526,7 +529,7 @@ export const DossierModal: React.FC<DossierModalProps> = ({
                 2. Ficha Técnica de Marca & Armonía 60-30-10
               </h3>
 
-              <div className="grid grid-cols-3 gap-3 text-center">
+              <div className="grid grid-cols-1 sm:grid-cols-3 print:grid-cols-3 gap-3 text-center">
                 <div className="p-3 rounded-xl border border-slate-200 bg-slate-50">
                   <div className="w-8 h-8 rounded-full bg-[#4a4e69] mx-auto mb-1 border border-slate-300 shadow-2xs"></div>
                   <span className="font-bold text-[11px] block">60% Dominante</span>
@@ -552,7 +555,7 @@ export const DossierModal: React.FC<DossierModalProps> = ({
                 3. Puntos de Control y Firmas Pedagógicas
               </h3>
 
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 print:grid-cols-3 gap-3">
                 {[
                   { code: 'CP-1', name: 'Edición Raster Photopea', session: 'Sesión 4' },
                   { code: 'CP-2', name: 'Composición Canva & WCAG', session: 'Sesión 7' },
@@ -591,7 +594,7 @@ export const DossierModal: React.FC<DossierModalProps> = ({
 
             {/* UNLOCKED DIGITAL BADGES SUMMARY IN DOSSIER A4 */}
             <div className="space-y-2.5 pt-1">
-              <div className="flex items-center justify-between border-b border-slate-200 pb-1.5">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-1.5">
                 <h3 className="text-xs font-black uppercase tracking-wider text-blue-950 flex items-center gap-2">
                   <Trophy className="w-4 h-4 text-amber-500" />
                   4. Insignias Digitales Logradas ({unlockedCount}/{badges.length} · {rankTitle})
@@ -605,7 +608,7 @@ export const DossierModal: React.FC<DossierModalProps> = ({
                 </button>
               </div>
 
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 print:grid-cols-4 gap-2">
                 {badges.map((b) => (
                   <div
                     key={b.id}
@@ -629,21 +632,21 @@ export const DossierModal: React.FC<DossierModalProps> = ({
             </div>
 
             {/* FOOTER SIGNATURES */}
-            <div className="pt-6 border-t border-slate-300 flex justify-between items-end text-xs text-slate-600">
-              <div className="text-center w-48">
+            <div className="pt-6 border-t border-slate-300 flex flex-col sm:flex-row print:flex-row justify-between items-center sm:items-end print:items-end gap-5 text-xs text-slate-600">
+              <div className="text-center w-full sm:w-48 print:w-44">
                 <div className="border-b border-slate-400 pb-1 mb-1 font-mono text-[11px] font-semibold">
                   {studentName}
                 </div>
                 <span className="text-[10px] text-slate-500 uppercase">Firma del Estudiante</span>
               </div>
 
-              <div className="text-center">
+              <div className="text-center shrink-0">
                 <div className="w-16 h-16 border-2 border-amber-600/60 rounded-full flex items-center justify-center mx-auto text-amber-700 font-bold text-[9px] rotate-[-12deg] p-1 shadow-2xs uppercase">
                   Sello Oficial Ekirayá
                 </div>
               </div>
 
-              <div className="text-center w-48">
+              <div className="text-center w-full sm:w-48 print:w-44">
                 <div className="border-b border-slate-400 pb-1 mb-1 font-mono text-[11px] font-semibold text-blue-900">
                   Área Tecnología & Innovación
                 </div>

@@ -277,10 +277,10 @@ export const SimulatorTab: React.FC<SimulatorTabProps> = ({ session, onOpenDossi
       {/* SIMULADOR SESIÓN 3: MÁSCARAS DE CAPA */}
       {session.id === 3 && (
         <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 space-y-4 shadow-xs">
-          <div className="border-b border-slate-200 pb-3 flex justify-between items-center">
+          <div className="border-b border-slate-200 pb-3 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
             <div>
               <h4 className="font-bold text-xs sm:text-sm text-blue-950 uppercase tracking-wide flex items-center gap-2">
-                <Eye className="w-4 h-4 text-blue-900" />
+                <Eye className="w-4 h-4 text-blue-900 shrink-0" />
                 Simulador de Máscara de Capa No Destructiva
               </h4>
               <p className="text-[11px] text-slate-500">
@@ -289,13 +289,13 @@ export const SimulatorTab: React.FC<SimulatorTabProps> = ({ session, onOpenDossi
             </div>
             <button
               onClick={() => setMaskActive(!maskActive)}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition ${
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition shrink-0 ${
                 maskActive
                   ? 'bg-blue-900 text-white border-blue-900'
                   : 'bg-rose-100 text-rose-800 border-rose-300'
               }`}
             >
-              {maskActive ? 'Máscara Activada (Shift+Clic para apagar)' : 'Máscara Desactivada (Ver Original)'}
+              {maskActive ? 'Máscara Activada (Shift+Clic)' : 'Máscara Desactivada (Original)'}
             </button>
           </div>
 
@@ -476,7 +476,7 @@ export const SimulatorTab: React.FC<SimulatorTabProps> = ({ session, onOpenDossi
           </div>
 
           {/* Boolean Buttons */}
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
             {[
               { id: 'union', label: 'Unión (Fusionar)', desc: 'Combina ambas figuras en una' },
               { id: 'difference', label: 'Diferencia (Resta)', desc: 'Troquela la figura de arriba' },
@@ -832,8 +832,8 @@ export const SimulatorTab: React.FC<SimulatorTabProps> = ({ session, onOpenDossi
               </div>
 
               {/* Navbar */}
-              <div className="px-4 py-2.5 border-b border-slate-100 flex items-center justify-between gap-2 bg-[#fbf9f6]">
-                <div className="flex items-center gap-2">
+              <div className="px-3 sm:px-4 py-2.5 border-b border-slate-100 flex items-center justify-between gap-2 bg-[#fbf9f6] flex-wrap">
+                <div className="flex items-center gap-2 min-w-0">
                   <div className="w-7 h-7 rounded-lg bg-[#9381ff] text-white flex items-center justify-center font-black text-[11px] shrink-0">
                     {challengeLogoStyle === 'monograma'
                       ? (challengeBrand || 'M').slice(0, 2).toUpperCase()
@@ -842,15 +842,19 @@ export const SimulatorTab: React.FC<SimulatorTabProps> = ({ session, onOpenDossi
                       : '✦'}
                   </div>
                   {challengeLogoStyle !== 'isotipo' && (
-                    <span className="font-black text-xs text-slate-800 truncate">
+                    <span className="font-black text-xs text-slate-800 truncate max-w-[130px] sm:max-w-none">
                       {challengeBrand || 'Mi Marca'}
                     </span>
                   )}
                 </div>
-                <div className="flex items-center gap-2 text-[10px] font-semibold text-slate-500">
+                <div className="flex items-center gap-2 text-[10px] font-semibold text-slate-500 shrink-0">
                   <span>Inicio</span>
-                  <span>Marca</span>
-                  {challengeView === 'desktop' && <span>Portafolio</span>}
+                  {challengeView === 'desktop' && (
+                    <>
+                      <span className="hidden sm:inline">Marca</span>
+                      <span className="hidden sm:inline">Portafolio</span>
+                    </>
+                  )}
                   <span className="px-2 py-0.5 rounded-md bg-[#f4978e] text-white font-bold">Contacto</span>
                 </div>
               </div>

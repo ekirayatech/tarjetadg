@@ -379,8 +379,8 @@ export const QuizTab: React.FC<QuizTabProps> = ({
       ) : (
         <div className="space-y-3">
           {/* Step dots */}
-          <div className="flex items-center justify-between bg-white border border-purple-100 rounded-xl px-3.5 py-2">
-            <div className="flex items-center gap-1.5">
+          <div className="flex items-center justify-between flex-wrap gap-2 bg-white border border-purple-100 rounded-xl px-3.5 py-2">
+            <div className="flex items-center gap-1.5 flex-wrap">
               {questions.map((_, idx) => {
                 const isDone = answers[idx] >= 0;
                 return (

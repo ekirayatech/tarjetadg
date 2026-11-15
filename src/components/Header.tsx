@@ -64,58 +64,59 @@ export const Header: React.FC<HeaderProps> = ({
   const firstName = user?.displayName?.split(' ')[0] || user?.email?.split('@')[0] || 'Estudiante';
 
   return (
-    <header className="bg-white/90 backdrop-blur-xs border-b-2 border-rose-200/60 px-4 py-2.5 flex-none z-30 shadow-xs transition-colors">
-      <div className="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-2.5">
+    <header className="bg-white/90 backdrop-blur-xs border-b-2 border-rose-200/60 px-3 sm:px-4 py-2 sm:py-2.5 flex-none z-30 shadow-xs transition-colors">
+      <div className="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-stretch md:items-center gap-2 md:gap-3">
         
         {/* LOGO INSTITUCIONAL EKIRAYÁ */}
-        <div className="flex items-center gap-3 w-full md:w-auto justify-between md:justify-start">
-          <div className="flex items-center gap-3">
-            <div className="bg-gradient-to-br from-[#9381ff] via-[#b8b8ff] to-[#f8edeb] text-white p-2.5 rounded-2xl font-black text-xl shadow-xs border border-purple-200 flex items-center justify-center shrink-0">
-              <GraduationCap className="w-6 h-6 text-[#4a4e69]" />
+        <div className="flex items-center gap-2.5 sm:gap-3 w-full md:w-auto justify-between md:justify-start min-w-0">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+            <div className="bg-gradient-to-br from-[#9381ff] via-[#b8b8ff] to-[#f8edeb] text-white p-2 sm:p-2.5 rounded-xl sm:rounded-2xl font-black text-xl shadow-xs border border-purple-200 flex items-center justify-center shrink-0">
+              <GraduationCap className="w-5 h-5 sm:w-6 sm:h-6 text-[#4a4e69]" />
             </div>
-            <div>
-              <div className="flex items-center gap-2 flex-wrap">
-                <h1 className="text-sm font-black tracking-wider text-slate-800 uppercase font-sans">
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+                <h1 className="text-xs sm:text-sm font-black tracking-wider text-slate-800 uppercase font-sans truncate">
                   Colegio Bilingüe Ekirayá
                 </h1>
-                <span className="text-[10px] bg-amber-50 text-amber-900 border border-amber-200 px-2 py-0.5 rounded-full font-bold inline-flex items-center gap-1 shadow-2xs">
+                <span className="hidden sm:inline-flex text-[10px] bg-amber-50 text-amber-900 border border-amber-200 px-2 py-0.5 rounded-full font-bold items-center gap-1 shadow-2xs whitespace-nowrap">
                   <span className="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
                   Educación Montessori
                 </span>
               </div>
-              <h2 className="text-xs font-semibold text-slate-600">
-                Área de Tecnología e Innovación · <span className="text-[#e07a5f] font-bold">CV-1.1 Diseño Gráfico y Marca Personal</span>
+              <h2 className="text-[11px] sm:text-xs font-semibold text-slate-600 truncate">
+                <span className="hidden sm:inline">Área de Tecnología e Innovación · </span>
+                <span className="text-[#e07a5f] font-bold">CV-1.1 Diseño Gráfico y Marca Personal</span>
               </h2>
-              <p className="text-[10px] text-slate-400 hidden sm:block">
+              <p className="text-[10px] text-slate-400 hidden lg:block">
                 Entorno de Aprendizaje Autoguiado · Cuaderno Virtual de Campo (8 Sesiones de 70 min)
               </p>
             </div>
           </div>
 
           {/* Progress pill on small screens */}
-          <div className="md:hidden flex items-center gap-1 bg-rose-50 text-rose-800 border border-rose-200 px-2 py-1 rounded-xl text-[10px] font-bold">
+          <div className="md:hidden flex items-center gap-1 bg-rose-50 text-rose-800 border border-rose-200 px-2 py-1 rounded-xl text-[10px] font-bold shrink-0 tabular-nums">
             <Award className="w-3.5 h-3.5 text-[#e07a5f]" />
             <span>{completedSessionsCount}/{totalSessionsCount}</span>
           </div>
         </div>
 
         {/* CONTROLES DE LECTURA, AUDIO LATINO, TAMAÑO & CUENTA EN LA NUBE */}
-        <div className="flex items-center gap-2 w-full md:w-auto justify-end flex-wrap">
+        <div className="flex items-center gap-1.5 sm:gap-2 w-full md:w-auto justify-between sm:justify-end flex-wrap">
           
           {/* Progress badge (Desktop) */}
-          <div className="hidden xl:flex items-center gap-1.5 bg-[#fbf5f3] border border-rose-100 px-2.5 py-1.5 rounded-xl text-xs text-slate-600">
+          <div className="hidden xl:flex items-center gap-1.5 bg-[#fbf5f3] border border-rose-100 px-2.5 py-1.5 rounded-xl text-xs text-slate-600 whitespace-nowrap shrink-0 tabular-nums">
             <Award className="w-4 h-4 text-[#e07a5f]" />
             <span className="text-[11px] font-semibold">Progreso:</span>
             <span className="font-bold text-[#e07a5f]">{completedSessionsCount}/{totalSessionsCount}</span>
           </div>
 
           {/* TTS Main Control Pill */}
-          <div className="flex items-center bg-[#f7f4f9] p-1 rounded-xl border border-purple-100 shadow-inner gap-1">
+          <div className="flex items-center bg-[#f7f4f9] p-1 rounded-xl border border-purple-100 shadow-inner gap-1 shrink-0">
             <button
               onClick={onToggleTTS}
               disabled={isLoading}
               title="Escuchar audio pedagógico con voz latina fluida"
-              className={`px-3 py-1.5 rounded-lg font-bold text-xs flex items-center gap-2 transition shadow-xs active:scale-95 ${
+              className={`px-2.5 sm:px-3 py-1.5 rounded-lg font-bold text-xs flex items-center gap-1.5 sm:gap-2 transition shadow-xs active:scale-95 whitespace-nowrap shrink-0 ${
                 isPlaying
                   ? 'bg-rose-500 hover:bg-rose-600 text-white animate-pulse'
                   : isLoading
@@ -142,8 +143,9 @@ export const Header: React.FC<HeaderProps> = ({
               ) : (
                 <>
                   <Volume2 className="w-3.5 h-3.5" />
-                  <span>Escuchar Ficha</span>
-                  <span className="text-[10px] bg-black/10 px-1.5 py-0.2 rounded font-normal hidden sm:inline">
+                  <span className="sm:hidden">Escuchar</span>
+                  <span className="hidden sm:inline">Escuchar Ficha</span>
+                  <span className="text-[10px] bg-black/10 px-1.5 py-0.2 rounded font-normal hidden xl:inline">
                     {engine === 'gemini' ? 'IA Neuronal' : '0ms Latina'}
                   </span>
                 </>
@@ -154,7 +156,7 @@ export const Header: React.FC<HeaderProps> = ({
             <button
               onClick={openAudioSettings}
               title="Configurar Voz Latina, Tono, Velocidad y Motor"
-              className="p-1.5 bg-white hover:bg-rose-50 text-slate-600 hover:text-[#e07a5f] rounded-lg text-xs border border-purple-100 transition shadow-2xs flex items-center gap-1"
+              className="p-1.5 bg-white hover:bg-rose-50 text-slate-600 hover:text-[#e07a5f] rounded-lg text-xs border border-purple-100 transition shadow-2xs flex items-center gap-1 shrink-0"
             >
               {engine === 'gemini' ? (
                 <Sparkles className="w-3.5 h-3.5 text-[#b388eb]" />
@@ -166,7 +168,7 @@ export const Header: React.FC<HeaderProps> = ({
           </div>
 
           {/* AJUSTES DE TAMAÑO ACCESIBLE */}
-          <div className="flex items-center gap-1 bg-[#f7f4f9] p-1 rounded-xl border border-purple-100 shadow-inner">
+          <div className="hidden sm:flex items-center gap-1 bg-[#f7f4f9] p-1 rounded-xl border border-purple-100 shadow-inner shrink-0">
             <button
               onClick={() => setFontSizeLevel(prev => Math.max(-1, prev - 1))}
               disabled={fontSizeLevel <= -1}
@@ -178,7 +180,7 @@ export const Header: React.FC<HeaderProps> = ({
             <button
               onClick={() => setFontSizeLevel(0)}
               title="Tamaño de letra predeterminado (100%)"
-              className="px-2 h-7 bg-white hover:bg-rose-50 text-slate-700 font-semibold rounded-lg text-[11px] border border-purple-100 flex items-center justify-center shadow-2xs transition"
+              className="px-2 h-7 bg-white hover:bg-rose-50 text-slate-700 font-semibold rounded-lg text-[11px] border border-purple-100 flex items-center justify-center shadow-2xs transition tabular-nums"
             >
               {fontSizeLevel === 0 ? '100%' : fontSizeLevel === 1 ? '112%' : fontSizeLevel === 2 ? '125%' : '90%'}
             </button>
@@ -197,24 +199,25 @@ export const Header: React.FC<HeaderProps> = ({
             type="button"
             onClick={onEnterFocusMode}
             title="Ocultar menú lateral y distracciones para concentrarse en la teoría"
-            className="px-2.5 py-1.5 bg-[#f4f1fb] hover:bg-[#e8e1fa] text-[#6b5ce7] border border-purple-200 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-2xs transition active:scale-95"
+            className="px-2.5 py-1.5 bg-[#f4f1fb] hover:bg-[#e8e1fa] text-[#6b5ce7] border border-purple-200 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-2xs transition active:scale-95 whitespace-nowrap shrink-0"
           >
             <Focus className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Modo Concentración</span>
+            <span className="hidden lg:inline">Modo Concentración</span>
+            <span className="hidden sm:inline lg:hidden">Concentración</span>
           </button>
 
           {/* CUENTA EN LA NUBE & ESTADO DE SINCRONIZACIÓN */}
           {user ? (
-            <div className="flex items-center gap-1.5 bg-[#f4f1fb] border border-purple-200/80 pl-2 pr-1 py-1 rounded-xl shadow-2xs">
+            <div className="flex items-center gap-1.5 bg-[#f4f1fb] border border-purple-200/80 pl-1.5 sm:pl-2 pr-1 py-1 rounded-xl shadow-2xs shrink-0">
               {user.photoURL ? (
                 <img
                   src={user.photoURL}
                   alt={firstName}
                   referrerPolicy="no-referrer"
-                  className="w-6 h-6 rounded-full border border-purple-200 object-cover"
+                  className="w-6 h-6 rounded-full border border-purple-200 object-cover shrink-0"
                 />
               ) : (
-                <div className="w-6 h-6 rounded-full bg-[#9381ff] text-white text-[11px] font-bold flex items-center justify-center">
+                <div className="w-6 h-6 rounded-full bg-[#9381ff] text-white text-[11px] font-bold flex items-center justify-center shrink-0">
                   {firstName.charAt(0).toUpperCase()}
                 </div>
               )}
@@ -223,7 +226,7 @@ export const Header: React.FC<HeaderProps> = ({
                 <span className="text-[11px] font-bold text-slate-700 truncate max-w-[95px]">
                   {firstName}
                 </span>
-                <span className="text-[9px] flex items-center gap-1 mt-0.5">
+                <span className="text-[9px] flex items-center gap-1 mt-0.5 whitespace-nowrap">
                   {syncStatus === 'saving' || syncStatus === 'loading' ? (
                     <>
                       <Loader2 className="w-2.5 h-2.5 text-[#9381ff] animate-spin" />
@@ -256,15 +259,16 @@ export const Header: React.FC<HeaderProps> = ({
               onClick={onSignIn}
               disabled={authLoading}
               title="Inicia sesión con tu cuenta Google para guardar tu avance en la nube"
-              className="px-3 py-1.5 bg-[#9381ff] hover:bg-[#7f6df2] disabled:opacity-60 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-xs transition active:scale-95"
+              className="px-2.5 sm:px-3 py-1.5 bg-[#9381ff] hover:bg-[#7f6df2] disabled:opacity-60 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-xs transition active:scale-95 whitespace-nowrap shrink-0"
             >
               {authLoading ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
               ) : (
                 <LogIn className="w-3.5 h-3.5" />
               )}
-              <span>Guardar en la nube</span>
-              <Cloud className="w-3.5 h-3.5 hidden sm:inline opacity-80" />
+              <span className="hidden sm:inline">Guardar en la nube</span>
+              <span className="sm:hidden">Nube</span>
+              <Cloud className="w-3.5 h-3.5 hidden lg:inline opacity-80" />
             </button>
           )}
 

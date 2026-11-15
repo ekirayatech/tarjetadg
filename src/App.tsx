@@ -615,7 +615,7 @@ export default function App() {
     : 'text-[14px]';
 
   return (
-    <div className={`min-h-screen bg-[#faf7f5] text-slate-700 flex flex-col overflow-hidden font-sans ${fontSizeStyle}`}>
+    <div className={`min-h-screen lg:h-screen bg-[#faf7f5] text-slate-700 flex flex-col lg:overflow-hidden font-sans ${fontSizeStyle}`}>
       
       {/* 1. ENCABEZADO INSTITUCIONAL EKIRAYÁ (Oculto en Modo Concentración) */}
       {!isFocusMode && (
@@ -691,24 +691,33 @@ export default function App() {
       <main
         className={
           isFocusMode
-            ? 'max-w-4xl mx-auto p-3 sm:p-5 flex-1 flex flex-col w-full min-h-0 overflow-hidden'
-            : 'max-w-7xl mx-auto p-3 sm:p-4 flex-1 grid grid-cols-1 lg:grid-cols-4 gap-3.5 w-full min-h-0 overflow-hidden'
+            ? 'max-w-4xl mx-auto p-3 sm:p-5 flex-1 flex flex-col w-full lg:min-h-0 lg:overflow-hidden'
+            : 'max-w-7xl mx-auto p-2.5 sm:p-4 flex-1 grid grid-cols-1 lg:grid-cols-4 gap-3 sm:gap-3.5 w-full lg:min-h-0 lg:overflow-hidden'
         }
       >
         
         {/* MOBILE SIDEBAR TRIGGER */}
         {!isFocusMode && (
-          <div className="lg:hidden flex items-center justify-between bg-white p-2.5 rounded-2xl border border-purple-100 shadow-2xs">
+          <div className="lg:hidden flex items-center justify-between gap-2 bg-white p-2.5 rounded-2xl border border-purple-100 shadow-2xs">
             <button
               onClick={() => setIsMobileSidebarOpen(!isMobileSidebarOpen)}
-              className="flex items-center gap-2 text-xs font-bold text-slate-800"
+              className="flex items-center gap-2 text-xs font-bold text-slate-800 min-w-0 flex-1 text-left"
             >
-              <Menu className="w-4 h-4 text-[#e07a5f]" />
-              <span>Ver Menú de 8 Capítulos ({currentSession.title})</span>
+              <Menu className="w-4 h-4 text-[#e07a5f] shrink-0" />
+              <span className="truncate">{currentSession.title}</span>
             </button>
-            <span className="text-[10px] bg-rose-50 text-rose-800 font-bold px-2 py-0.5 rounded-md border border-rose-100">
-              Sesión {currentSession.id} de 8
-            </span>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => openDossier('logros')}
+                className="text-[10px] bg-purple-50 text-[#6b5ce7] font-bold px-2 py-1 rounded-lg border border-purple-200 whitespace-nowrap"
+              >
+                🏅 {badgeSummary.unlockedCount}/{badgeSummary.badges.length}
+              </button>
+              <span className="text-[10px] bg-rose-50 text-rose-800 font-bold px-2 py-1 rounded-lg border border-rose-100 whitespace-nowrap tabular-nums">
+                S{currentSession.id}/8
+              </span>
+            </div>
           </div>
         )}
 
@@ -730,13 +739,19 @@ export default function App() {
 
         {/* MOBILE DRAWER SIDEBAR */}
         {!isFocusMode && isMobileSidebarOpen && (
-          <div className="fixed inset-0 z-40 bg-slate-900/40 backdrop-blur-xs flex lg:hidden">
-            <div className="bg-white w-4/5 max-w-sm h-full p-4 flex flex-col shadow-2xl">
+          <div
+            className="fixed inset-0 z-40 bg-slate-900/40 backdrop-blur-xs flex lg:hidden"
+            onClick={() => setIsMobileSidebarOpen(false)}
+          >
+            <div
+              className="bg-white w-[85%] max-w-sm h-full p-4 flex flex-col shadow-2xl"
+              onClick={(e) => e.stopPropagation()}
+            >
               <div className="flex justify-between items-center mb-3 pb-2 border-b border-purple-100">
                 <span className="font-bold text-xs uppercase text-slate-800">Menú de 8 Capítulos</span>
                 <button
                   onClick={() => setIsMobileSidebarOpen(false)}
-                  className="p-1 rounded-lg text-slate-400 hover:text-slate-700"
+                  className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -764,8 +779,8 @@ export default function App() {
         <section
           className={
             isFocusMode
-              ? 'flex flex-col space-y-3 min-h-0 overflow-hidden h-full flex-1'
-              : 'lg:col-span-3 flex flex-col space-y-3 min-h-0 overflow-hidden h-full'
+              ? 'flex flex-col space-y-3 lg:min-h-0 lg:overflow-hidden lg:h-full flex-1'
+              : 'lg:col-span-3 flex flex-col space-y-3 lg:min-h-0 lg:overflow-hidden lg:h-full'
           }
         >
 
@@ -791,7 +806,7 @@ export default function App() {
                   </div>
 
                   {/* Mini mapa interactivo S1..S8 */}
-                  <div className="flex items-center gap-1 overflow-x-auto pb-0.5 sm:pb-0">
+                  <div className="flex items-center gap-1 overflow-x-auto no-scrollbar pb-0.5 sm:pb-0 w-full sm:w-auto">
                     {allFlatSessions.map((s) => {
                       const isDone = completedSessions.includes(s.id);
                       const isCurrent = s.id === currentSession.id;
@@ -802,7 +817,7 @@ export default function App() {
                           type="button"
                           onClick={() => handleSelectSession(s)}
                           title={`${s.title} (${isDone ? 'Completada' : isCurrent ? 'En curso' : 'Pendiente'})`}
-                          className={`px-2 py-0.5 rounded-lg text-[10px] font-bold border transition active:scale-95 shrink-0 flex items-center gap-0.5 ${
+                          className={`px-2 py-0.5 rounded-lg text-[10px] font-bold border transition active:scale-95 shrink-0 flex items-center gap-0.5 whitespace-nowrap tabular-nums ${
                             isCurrent
                               ? 'bg-[#f4978e] text-white border-[#f4978e] shadow-2xs'
                               : isDone
@@ -831,22 +846,22 @@ export default function App() {
 
           {/* BARRA TÉCNICA INSTITUCIONAL Y ACCESO A HERRAMIENTAS EXTERNAS (Oculta en Modo Concentración) */}
           {!isFocusMode && (
-            <div id="tool-bar" className="bg-gradient-to-r from-[#6b7280] via-[#7d8294] to-[#9381ff] border border-purple-200/50 px-4 py-2.5 rounded-2xl flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2.5 flex-none shadow-xs text-white">
-            <div className="flex items-center gap-3 min-w-0">
+            <div id="tool-bar" className="bg-gradient-to-r from-[#6b7280] via-[#7d8294] to-[#9381ff] border border-purple-200/50 px-3.5 sm:px-4 py-2.5 rounded-2xl flex flex-col md:flex-row justify-between items-start md:items-center gap-2.5 flex-none shadow-xs text-white">
+            <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 w-full md:w-auto">
               <div className="p-2 bg-white/15 rounded-xl text-amber-200 text-base shrink-0 shadow-inner">
                 <ExternalLink className="w-4 h-4" />
               </div>
-              <div className="min-w-0">
-                <span className="text-[10px] font-bold text-amber-200 uppercase tracking-widest block">
-                  Herramientas Externas (Se abren en Pestaña Aparte sin salir del cuaderno):
+              <div className="min-w-0 flex-1">
+                <span className="text-[10px] font-bold text-amber-200 uppercase tracking-wider block leading-tight">
+                  Herramientas Externas (Pestaña Aparte):
                 </span>
-                <h3 className="font-black text-xs sm:text-sm text-white leading-tight truncate">
+                <h3 className="font-black text-xs sm:text-sm text-white leading-snug sm:truncate">
                   {currentSession.tool}
                 </h3>
               </div>
             </div>
 
-            <div className="flex items-center gap-2 flex-wrap shrink-0">
+            <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap w-full md:w-auto md:justify-end">
               {(SESSION_EXTERNAL_TOOLS[currentSession.id] || []).map((ext) => (
                 <a
                   key={ext.id}
@@ -854,7 +869,7 @@ export default function App() {
                   target="_blank"
                   rel="noopener noreferrer"
                   title={ext.description}
-                  className="px-3.5 py-1.5 bg-[#f4a28c] hover:bg-[#ea917a] text-white font-bold rounded-xl text-xs flex items-center gap-1.5 shadow-sm transition active:scale-95 shrink-0"
+                  className="px-3 py-1.5 bg-[#f4a28c] hover:bg-[#ea917a] text-white font-bold rounded-xl text-xs flex items-center gap-1.5 shadow-sm transition active:scale-95 whitespace-nowrap shrink-0"
                 >
                   <span>Abrir {ext.label}</span>
                   <ArrowUpRight className="w-3.5 h-3.5" />
@@ -866,15 +881,15 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => openDossier('dossier')}
-                    className="px-3.5 py-1.5 bg-white text-[#6b5ce7] hover:bg-purple-50 font-bold rounded-xl text-xs flex items-center gap-1.5 shadow-sm transition active:scale-95 shrink-0"
+                    className="px-3 py-1.5 bg-white text-[#6b5ce7] hover:bg-purple-50 font-bold rounded-xl text-xs flex items-center gap-1.5 shadow-sm transition active:scale-95 whitespace-nowrap shrink-0"
                   >
                     <FileText className="w-3.5 h-3.5" />
-                    <span>Abrir Dossier A4</span>
+                    <span>Dossier A4</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => openDossier('logros')}
-                    className="px-3 py-1.5 bg-amber-300/95 hover:bg-amber-300 text-slate-900 font-bold rounded-xl text-xs flex items-center gap-1.5 shadow-sm transition active:scale-95 shrink-0"
+                    className="px-3 py-1.5 bg-amber-300/95 hover:bg-amber-300 text-slate-900 font-bold rounded-xl text-xs flex items-center gap-1.5 shadow-sm transition active:scale-95 whitespace-nowrap shrink-0"
                   >
                     <span>🏅 Logros ({badgeSummary.unlockedCount}/{badgeSummary.badges.length})</span>
                   </button>
@@ -885,18 +900,18 @@ export default function App() {
           )}
 
           {/* ENTORNOS DE APRENDIZAJE: PESTAÑAS DE AUTORÍA E-LEARNING */}
-          <div className="bg-white/95 rounded-2xl border border-purple-100/80 overflow-hidden flex-1 flex flex-col min-h-0 shadow-xs">
+          <div className="bg-white/95 rounded-2xl border border-purple-100/80 overflow-hidden flex-1 flex flex-col lg:min-h-0 shadow-xs">
             
             {/* BARRA MINIMALISTA EN MODO CONCENTRACIÓN O PESTAÑAS COMPLETAS */}
             {isFocusMode ? (
-              <div className="border-b border-purple-100/80 bg-[#faf6fc] px-4 py-2.5 flex-none flex items-center justify-between gap-2 flex-wrap">
+              <div className="border-b border-purple-100/80 bg-[#faf6fc] px-3 sm:px-4 py-2.5 flex-none flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div className="flex items-center gap-2 min-w-0">
                   <span className="p-1.5 rounded-lg bg-[#9381ff] text-white shrink-0">
                     <Focus className="w-3.5 h-3.5" />
                   </span>
                   <div className="min-w-0">
                     <span className="text-[10px] font-bold uppercase tracking-wider text-[#9381ff] block">
-                      Modo Concentración Activo · Solo Teoría
+                      Modo Concentración · Solo Teoría
                     </span>
                     <h3 className="text-xs font-bold text-slate-800 truncate">
                       {currentSession.title}
@@ -904,11 +919,11 @@ export default function App() {
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2 shrink-0">
+                <div className="flex items-center gap-2 shrink-0 justify-end">
                   <button
                     type="button"
                     onClick={handleToggleTTS}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 border transition active:scale-95 ${
+                    className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 border transition active:scale-95 whitespace-nowrap shrink-0 ${
                       isPlaying
                         ? 'bg-[#f4978e] text-white border-[#f4978e]'
                         : 'bg-white hover:bg-purple-50 text-slate-700 border-purple-200'
@@ -920,19 +935,20 @@ export default function App() {
                   <button
                     type="button"
                     onClick={toggleFocusMode}
-                    className="px-3 py-1.5 bg-[#9381ff] hover:bg-[#7f6df2] text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-2xs transition active:scale-95"
+                    className="px-3 py-1.5 bg-[#9381ff] hover:bg-[#7f6df2] text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-2xs transition active:scale-95 whitespace-nowrap shrink-0"
                   >
                     <Minimize2 className="w-3.5 h-3.5" />
-                    <span>Salir de Concentración (Esc)</span>
+                    <span className="hidden sm:inline">Salir de Concentración (Esc)</span>
+                    <span className="sm:hidden">Salir (Esc)</span>
                   </button>
                 </div>
               </div>
             ) : (
             <div className="border-b border-purple-100/70 bg-[#faf6fc] p-2 flex-none space-y-1.5">
-              <div className="flex gap-1.5 overflow-x-auto pb-0.5">
+              <div className="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
                 <button
                   onClick={() => setActiveTab('theory')}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition active:scale-95 shrink-0 ${
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition active:scale-95 whitespace-nowrap shrink-0 ${
                     activeTab === 'theory'
                       ? 'bg-[#f4978e] text-white shadow-xs'
                       : 'text-slate-600 hover:bg-rose-50/70'
@@ -944,7 +960,7 @@ export default function App() {
 
                 <button
                   onClick={() => setActiveTab('exercises')}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition active:scale-95 shrink-0 ${
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition active:scale-95 whitespace-nowrap shrink-0 ${
                     activeTab === 'exercises'
                       ? 'bg-[#9381ff] text-white shadow-xs'
                       : 'text-slate-600 hover:bg-purple-50/70'
@@ -956,7 +972,7 @@ export default function App() {
 
                 <button
                   onClick={() => setActiveTab('visual')}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition active:scale-95 shrink-0 ${
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition active:scale-95 whitespace-nowrap shrink-0 ${
                     activeTab === 'visual'
                       ? 'bg-[#f4978e] text-white shadow-xs'
                       : 'text-slate-600 hover:bg-rose-50/70'
@@ -968,7 +984,7 @@ export default function App() {
 
                 <button
                   onClick={() => setActiveTab('practice')}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition active:scale-95 shrink-0 ${
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition active:scale-95 whitespace-nowrap shrink-0 ${
                     activeTab === 'practice'
                       ? 'bg-[#f4978e] text-white shadow-xs'
                       : 'text-slate-600 hover:bg-rose-50/70'
@@ -980,7 +996,7 @@ export default function App() {
 
                 <button
                   onClick={() => setActiveTab('simulator')}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition active:scale-95 shrink-0 ${
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition active:scale-95 whitespace-nowrap shrink-0 ${
                     activeTab === 'simulator'
                       ? 'bg-[#f4978e] text-white shadow-xs'
                       : 'text-slate-600 hover:bg-rose-50/70'
@@ -992,7 +1008,7 @@ export default function App() {
 
                 <button
                   onClick={() => setActiveTab('quiz')}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition active:scale-95 shrink-0 ${
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition active:scale-95 whitespace-nowrap shrink-0 ${
                     activeTab === 'quiz'
                       ? 'bg-[#9381ff] text-white shadow-xs'
                       : sessionQuizPassed
@@ -1009,7 +1025,7 @@ export default function App() {
                   type="button"
                   onClick={toggleFocusMode}
                   title="Activar Modo Concentración (solo teoría)"
-                  className="ml-auto px-2.5 py-1.5 rounded-xl text-[11px] font-bold flex items-center gap-1 bg-white hover:bg-purple-50 text-[#6b5ce7] border border-purple-200 transition active:scale-95 shrink-0"
+                  className="ml-auto px-2.5 py-1.5 rounded-xl text-[11px] font-bold flex items-center gap-1 bg-white hover:bg-purple-50 text-[#6b5ce7] border border-purple-200 transition active:scale-95 whitespace-nowrap shrink-0"
                 >
                   <Focus className="w-3.5 h-3.5" />
                   <span>Concentración</span>
@@ -1018,8 +1034,8 @@ export default function App() {
             </div>
             )}
 
-            {/* CONTENIDO DE LA PESTAÑA CON SCROLL INTERNO */}
-            <div className="p-4 sm:p-5 flex-1 overflow-y-auto bg-white/90">
+            {/* CONTENIDO DE LA PESTAÑA CON SCROLL INTERNO EN ESCRITORIO */}
+            <div className="p-3 sm:p-5 flex-1 lg:overflow-y-auto bg-white/90">
               {(isFocusMode || activeTab === 'theory') && (
                 <TheoryTab
                   session={currentSession}

@@ -210,15 +210,15 @@ export const InteractiveTheoryExample: React.FC<InteractiveTheoryExampleProps> =
         </div>
 
         {slideIdx === 3 && (
-          <div className="flex items-center justify-between bg-white px-2.5 py-1.5 rounded-lg border border-emerald-200 text-[10px]">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 bg-white px-2.5 py-1.5 rounded-lg border border-emerald-200 text-[10px]">
             <span className="font-semibold text-slate-600">Densidad de salida:</span>
-            <div className="flex gap-1">
+            <div className="flex gap-1 flex-wrap">
               {(['72', '300'] as const).map((dpi) => (
                 <button
                   key={dpi}
                   type="button"
                   onClick={() => setS1Dpi(dpi)}
-                  className={`px-2 py-0.5 rounded font-bold ${
+                  className={`px-2 py-0.5 rounded font-bold whitespace-nowrap ${
                     s1Dpi === dpi ? 'bg-[#9381ff] text-white' : 'bg-slate-100 text-slate-600'
                   }`}
                 >
@@ -265,9 +265,9 @@ export const InteractiveTheoryExample: React.FC<InteractiveTheoryExampleProps> =
           </div>
         </div>
 
-        <div className="grid grid-cols-12 gap-2 items-center">
+        <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
           {/* Visual Canvas */}
-          <div className="col-span-7 h-24 rounded-xl border border-emerald-200 relative overflow-hidden bg-gradient-to-br from-[#6d597a] via-[#9381ff] to-[#f4978e] flex items-center justify-center">
+          <div className="sm:col-span-7 h-24 rounded-xl border border-emerald-200 relative overflow-hidden bg-gradient-to-br from-[#6d597a] via-[#9381ff] to-[#f4978e] flex items-center justify-center">
             <span className="text-[10px] font-black text-white/80 tracking-widest uppercase">
               01_Foto_Base
             </span>
@@ -285,7 +285,7 @@ export const InteractiveTheoryExample: React.FC<InteractiveTheoryExampleProps> =
                 }}
               >
                 <span
-                  className={`text-[10px] font-black px-2 py-0.5 rounded ${
+                  className={`text-[10px] font-black px-2 py-0.5 rounded text-center ${
                     s2FillZero
                       ? 'text-white drop-shadow'
                       : s2Blend === 'screen'
@@ -300,19 +300,19 @@ export const InteractiveTheoryExample: React.FC<InteractiveTheoryExampleProps> =
           </div>
 
           {/* Layer Panel */}
-          <div className="col-span-5 space-y-1.5 text-[10px]">
+          <div className="sm:col-span-5 grid grid-cols-2 sm:grid-cols-1 gap-1.5 text-[10px]">
             <button
               type="button"
               onClick={() => setS2ShowTop((v) => !v)}
-              className="w-full px-2 py-1 rounded-lg bg-white border border-purple-200 flex items-center justify-between font-bold text-slate-700"
+              className="w-full px-2 py-1.5 sm:py-1 rounded-lg bg-white border border-purple-200 flex items-center justify-between font-bold text-slate-700"
             >
               <span className="truncate">02_Efecto</span>
-              {s2ShowTop ? <Eye className="w-3.5 h-3.5 text-emerald-600" /> : <EyeOff className="w-3.5 h-3.5 text-slate-400" />}
+              {s2ShowTop ? <Eye className="w-3.5 h-3.5 text-emerald-600 shrink-0" /> : <EyeOff className="w-3.5 h-3.5 text-slate-400 shrink-0" />}
             </button>
             <button
               type="button"
               onClick={() => setS2FillZero((v) => !v)}
-              className={`w-full px-2 py-1 rounded-lg border font-bold transition ${
+              className={`w-full px-2 py-1.5 sm:py-1 rounded-lg border font-bold transition whitespace-nowrap ${
                 s2FillZero
                   ? 'bg-emerald-600 text-white border-emerald-600'
                   : 'bg-white text-slate-600 border-slate-200'
@@ -359,9 +359,9 @@ export const InteractiveTheoryExample: React.FC<InteractiveTheoryExampleProps> =
           className="w-full accent-[#9381ff] cursor-pointer h-1.5"
         />
 
-        <div className="grid grid-cols-12 gap-2 items-center">
+        <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
           {/* Result */}
-          <div className="col-span-8 h-24 rounded-xl relative overflow-hidden border border-emerald-200 bg-gradient-to-r from-amber-100 to-rose-100 flex items-center justify-center">
+          <div className="sm:col-span-8 h-24 rounded-xl relative overflow-hidden border border-emerald-200 bg-gradient-to-r from-amber-100 to-rose-100 flex items-center justify-center">
             <span className="text-[10px] font-bold text-rose-800/70">Fondo del Póster</span>
             <div
               className="absolute inset-0 bg-gradient-to-br from-[#9381ff] to-[#5b4bc4] flex items-center justify-center transition-all duration-150"
@@ -374,8 +374,8 @@ export const InteractiveTheoryExample: React.FC<InteractiveTheoryExampleProps> =
           </div>
 
           {/* Mask Thumbnail */}
-          <div className="col-span-4 bg-white p-2 rounded-xl border border-slate-200 flex flex-col items-center gap-1">
-            <div className="w-12 h-12 rounded-lg bg-slate-900 border border-slate-300 flex items-center justify-center overflow-hidden">
+          <div className="sm:col-span-4 bg-white p-2 rounded-xl border border-slate-200 flex sm:flex-col items-center justify-center gap-2 sm:gap-1">
+            <div className="w-12 h-12 rounded-lg bg-slate-900 border border-slate-300 flex items-center justify-center overflow-hidden shrink-0">
               <div
                 className="rounded-full bg-white transition-all duration-150"
                 style={{
@@ -480,13 +480,13 @@ export const InteractiveTheoryExample: React.FC<InteractiveTheoryExampleProps> =
         </div>
 
         {s4Balanced && (
-          <div className="flex gap-1">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-1">
             {presets.map((item, idx) => (
               <button
                 key={item.name}
                 type="button"
                 onClick={() => setS4Preset(idx)}
-                className={`flex-1 py-1 rounded-lg text-[10px] font-bold border transition ${
+                className={`py-1 px-2 rounded-lg text-[10px] font-bold border transition ${
                   s4Preset === idx
                     ? 'bg-[#9381ff] text-white border-[#9381ff]'
                     : 'bg-white text-slate-600 border-slate-200'
@@ -534,7 +534,7 @@ export const InteractiveTheoryExample: React.FC<InteractiveTheoryExampleProps> =
           </div>
         </div>
 
-        <div className="flex items-center justify-between gap-2 bg-white rounded-xl border border-emerald-200 p-2.5">
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-2.5 bg-white rounded-xl border border-emerald-200 p-2.5">
           <svg
             viewBox="0 0 180 90"
             className={s5SmallPreview ? 'w-6 h-6 mx-auto' : 'w-36 h-20'}
@@ -572,7 +572,7 @@ export const InteractiveTheoryExample: React.FC<InteractiveTheoryExampleProps> =
             )}
           </svg>
 
-          <div className="flex flex-col gap-1 shrink-0">
+          <div className="grid grid-cols-2 sm:flex sm:flex-col gap-1.5 w-full sm:w-auto shrink-0">
             <button
               type="button"
               onClick={() => setS5ShowHandles((v) => !v)}
@@ -759,7 +759,7 @@ export const InteractiveTheoryExample: React.FC<InteractiveTheoryExampleProps> =
       </div>
 
       {/* Pillar selector */}
-      <div className="grid grid-cols-4 gap-1 text-[10px]">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-1 text-[10px]">
         {([
           { id: 'logo', label: '1. Logo SVG' },
           { id: 'banner', label: '2. Photopea' },
@@ -770,7 +770,7 @@ export const InteractiveTheoryExample: React.FC<InteractiveTheoryExampleProps> =
             key={p.id}
             type="button"
             onClick={() => setS8FocusPillar(p.id)}
-            className={`py-1 px-1 rounded-lg font-bold border transition ${
+            className={`py-1 px-1.5 rounded-lg font-bold border transition whitespace-nowrap ${
               s8FocusPillar === p.id
                 ? 'bg-[#9381ff] text-white border-[#9381ff]'
                 : 'bg-white text-slate-600 border-slate-200'

@@ -203,12 +203,12 @@ export const PracticeTab: React.FC<PracticeTabProps> = ({
 
       {/* 2. CHECKLIST DETALLADO CON BARRA DE PROGRESO */}
       <div className="bg-white/85 border border-purple-100 rounded-2xl p-4 sm:p-5 space-y-3 shadow-xs">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between flex-wrap gap-2">
           <h3 className="font-bold text-xs text-slate-700 uppercase tracking-wider flex items-center gap-2">
-            <ListChecks className="w-4 h-4 text-[#9381ff]" />
+            <ListChecks className="w-4 h-4 text-[#9381ff] shrink-0" />
             Plan de Trabajo Técnico Paso a Paso
           </h3>
-          <span className="text-xs font-bold text-[#f4978e] bg-rose-50 px-2 py-0.5 rounded-md border border-rose-200">
+          <span className="text-xs font-bold text-[#f4978e] bg-rose-50 px-2 py-0.5 rounded-md border border-rose-200 whitespace-nowrap">
             {doneItems} de {totalItems} completados ({progressPct}%)
           </span>
         </div>
@@ -316,12 +316,12 @@ export const PracticeTab: React.FC<PracticeTabProps> = ({
 
       {/* 4. BITÁCORA Y EVIDENCIA */}
       <div className="bg-white/85 border border-purple-100 rounded-2xl p-4 sm:p-5 space-y-2.5 shadow-xs">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between flex-wrap gap-2">
           <h3 className="font-bold text-xs text-slate-700 uppercase tracking-wider flex items-center gap-2">
-            <FolderPlus className="w-4 h-4 text-[#9381ff]" />
+            <FolderPlus className="w-4 h-4 text-[#9381ff] shrink-0" />
             Bitácora de Campo & Enlaces de Evidencias (.PSD, .SVG, Canva)
           </h3>
-          <span className="text-[11px] text-slate-400 flex items-center gap-1">
+          <span className="text-[11px] text-slate-400 flex items-center gap-1 whitespace-nowrap">
             <Save className="w-3.5 h-3.5 text-slate-400" />
             {justSaved ? (
               <span className="text-emerald-600 font-bold">Guardado</span>
