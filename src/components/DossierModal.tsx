@@ -41,6 +41,7 @@ interface DossierModalProps {
   brandName: string;
   setBrandName: (name: string) => void;
   initialView?: 'dossier' | 'logros';
+  onExportJson?: () => void;
 }
 
 const renderBadgeIcon = (iconKey: BadgeIconKey, className: string) => {
@@ -113,6 +114,7 @@ export const DossierModal: React.FC<DossierModalProps> = ({
   brandName,
   setBrandName,
   initialView = 'dossier',
+  onExportJson,
 }) => {
   const [activeView, setActiveView] = useState<'dossier' | 'logros'>(initialView);
   const [badgeFilter, setBadgeFilter] = useState<'all' | BadgeCategory>('all');
@@ -205,7 +207,17 @@ export const DossierModal: React.FC<DossierModalProps> = ({
               </button>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 flex-wrap">
+              {onExportJson && (
+                <button
+                  type="button"
+                  onClick={onExportJson}
+                  title="Exportar todas las peticiones, respuestas y datos de la bitácora en JSON"
+                  className="px-3 py-1.5 bg-white/20 hover:bg-white/30 text-white font-bold rounded-lg text-xs flex items-center gap-1.5 transition active:scale-95"
+                >
+                  <span>📥 Exportar JSON</span>
+                </button>
+              )}
               <button
                 onClick={handlePrint}
                 className="px-3.5 py-1.5 bg-gradient-to-r from-[#f4978e] to-[#f7b2a9] hover:opacity-90 text-white font-bold rounded-lg text-xs flex items-center gap-1.5 shadow-md transition active:scale-95"

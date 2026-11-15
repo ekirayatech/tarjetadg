@@ -21,7 +21,7 @@ import {
   Focus,
   Minimize2
 } from 'lucide-react';
-import { onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
+import { onAuthStateChanged, signInWithPopup, signInWithRedirect, signOut, type User } from 'firebase/auth';
 import { auth, googleProvider } from './firebase';
 import {
   subscribeToStudentNotebook,
@@ -420,16 +420,51 @@ export default function App() {
     setSyncNotice(null);
     try {
       await signInWithPopup(auth, googleProvider);
-    } catch (err) {
-      const code = (err as { code?: string })?.code || '';
-      if (code === 'auth/popup-blocked') {
-        setSyncNotice('El navegador bloqueó la ventana de Google. Permite las ventanas emergentes para iniciar sesión.');
-      } else if (code !== 'auth/popup-closed-by-user' && code !== 'auth/cancelled-popup-request') {
-        setSyncNotice('No se pudo iniciar sesión con Google. Inténtalo de nuevo.');
+    } catch (err: any) {
+      const code = err?.code || '';
+      if (
+        code === 'auth/popup-blocked' ||
+        code === 'auth/popup-closed-by-user' ||
+        code === 'auth/cancelled-popup-request' ||
+        code === 'auth/operation-not-supported-in-this-environment' ||
+        code === 'auth/unauthorized-domain'
+      ) {
+        try {
+          await signInWithRedirect(auth, googleProvider);
+          return;
+        } catch (redirectErr) {
+          setSyncNotice('No se pudo abrir el inicio de sesión con Google. Permite las ventanas emergentes en tu navegador.');
+        }
+      } else {
+        setSyncNotice(`No se pudo iniciar sesión con Google (${code || 'error'}). Inténtalo de nuevo.`);
       }
     } finally {
       setAuthLoading(false);
     }
+  };
+
+  const handleExportAllDataJson = () => {
+    const payload = buildCurrentPayload();
+    const exportObject = {
+      exportedAt: new Date().toISOString(),
+      appInfo: {
+        name: 'Cuaderno Virtual de Campo — Colegio Bilingüe Ekirayá',
+        course: 'CV-1.1 Diseño Gráfico y Marca Personal',
+        version: '1.1',
+      },
+      userUid: user?.uid || 'guest',
+      userEmail: user?.email || 'guest',
+      badgeSummary,
+      data: payload,
+    };
+
+    const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(exportObject, null, 2));
+    const downloadAnchor = document.createElement('a');
+    downloadAnchor.setAttribute('href', dataStr);
+    downloadAnchor.setAttribute('download', `peticiones_datos_ekiraya_${studentName.toLowerCase().replace(/[^a-z0-9]/g, '_')}_${Date.now()}.json`);
+    document.body.appendChild(downloadAnchor);
+    downloadAnchor.click();
+    downloadAnchor.remove();
   };
 
   const handleSignOut = async () => {
@@ -1152,6 +1187,7 @@ export default function App() {
         brandName={brandName}
         setBrandName={setBrandName}
         initialView={dossierInitialView}
+        onExportJson={handleExportAllDataJson}
       />
 
     </div>
