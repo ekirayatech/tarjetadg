@@ -11,17 +11,16 @@ import {
   ChevronRight,
   Sparkles,
   Volume2,
-  Cloud,
-  LogIn,
   AlertCircle,
   Puzzle,
   ClipboardCheck,
   CheckCircle2,
   FileText,
   Focus,
-  Minimize2
+  Minimize2,
+  Loader2
 } from 'lucide-react';
-import { onAuthStateChanged, signInWithPopup, signInWithRedirect, signOut, type User } from 'firebase/auth';
+import { onAuthStateChanged, signInWithPopup, getRedirectResult, signOut, type User } from 'firebase/auth';
 import { auth, googleProvider } from './firebase';
 import {
   subscribeToStudentNotebook,
@@ -38,6 +37,7 @@ import { SESSION_EXTERNAL_TOOLS } from './utils/externalTools';
 import { computeStudentBadges } from './utils/badges';
 import { Header, type SyncStatus } from './components/Header';
 import { Sidebar } from './components/Sidebar';
+import { LoginScreen } from './components/LoginScreen';
 import { TheoryTab } from './components/TheoryTab';
 import { ExercisesTab } from './components/ExercisesTab';
 import { VisualGuideTab } from './components/VisualGuideTab';
@@ -89,7 +89,6 @@ export default function App() {
   const [authLoading, setAuthLoading] = useState<boolean>(false);
   const [syncStatus, setSyncStatus] = useState<SyncStatus>('local');
   const [syncNotice, setSyncNotice] = useState<string | null>(null);
-  const [bannerDismissed, setBannerDismissed] = useState<boolean>(false);
 
   const hasCloudDocRef = React.useRef<boolean>(false);
   const lastCloudJsonRef = React.useRef<string>('');
@@ -239,8 +238,15 @@ export default function App() {
     localStorage.setItem('ekiraya_validated_checkpoints', JSON.stringify(validatedCheckpoints));
   }, [validatedCheckpoints]);
 
-  // Listen for Firebase Auth state changes
+  // Listen for Firebase Auth state changes & resolve any pending redirect
   useEffect(() => {
+    getRedirectResult(auth).catch((err: unknown) => {
+      const code = (err as { code?: string })?.code || '';
+      if (code) {
+        setSyncNotice(`No se pudo completar el inicio de sesión (${code}). Intenta nuevamente.`);
+      }
+    });
+
     const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
       setUser(firebaseUser);
       setAuthReady(true);
@@ -248,6 +254,8 @@ export default function App() {
         hasCloudDocRef.current = false;
         lastCloudJsonRef.current = '';
         setSyncStatus('local');
+      } else {
+        setSyncNotice(null);
       }
     });
     return () => unsubscribe();
@@ -420,21 +428,22 @@ export default function App() {
     setSyncNotice(null);
     try {
       await signInWithPopup(auth, googleProvider);
-    } catch (err: any) {
-      const code = err?.code || '';
-      if (
-        code === 'auth/popup-blocked' ||
-        code === 'auth/popup-closed-by-user' ||
-        code === 'auth/cancelled-popup-request' ||
-        code === 'auth/operation-not-supported-in-this-environment' ||
-        code === 'auth/unauthorized-domain'
-      ) {
-        try {
-          await signInWithRedirect(auth, googleProvider);
-          return;
-        } catch (redirectErr) {
-          setSyncNotice('No se pudo abrir el inicio de sesión con Google. Permite las ventanas emergentes en tu navegador.');
-        }
+    } catch (err: unknown) {
+      const code = (err as { code?: string })?.code || '';
+      if (code === 'auth/popup-blocked') {
+        setSyncNotice(
+          'Tu navegador bloqueó la ventana emergente de Google. Permite las ventanas emergentes o abre el cuaderno en una pestaña nueva.'
+        );
+      } else if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+        setSyncNotice(
+          'Cerraste la ventana de Google antes de finalizar. Haz clic nuevamente para ingresar.'
+        );
+      } else if (code === 'auth/unauthorized-domain') {
+        setSyncNotice(
+          `El dominio (${window.location.hostname}) aún no está autorizado en Firebase Authentication. Agrégalo en Authorized domains o abre la URL oficial del proyecto.`
+        );
+      } else if (code === 'auth/network-request-failed') {
+        setSyncNotice('Error de red al conectar con Google. Verifica tu conexión e inténtalo de nuevo.');
       } else {
         setSyncNotice(`No se pudo iniciar sesión con Google (${code || 'error'}). Inténtalo de nuevo.`);
       }
@@ -494,7 +503,6 @@ export default function App() {
       setQuizResults({});
       setEvidences({});
       setValidatedCheckpoints([]);
-      setBannerDismissed(false);
       setSyncNotice(null);
       setSyncStatus('local');
     } catch {
@@ -515,8 +523,9 @@ export default function App() {
     return `${slide.title}. ${slide.content}. Puntos clave: ${bulletsText}. ${slide.tipNote || ''}`;
   }, [currentSession, activeSlideIdx]);
 
-  // Background audio pre-fetch when slide changes to ensure instant playback
+  // Background audio pre-fetch when slide changes (only once signed in)
   useEffect(() => {
+    if (!user) return;
     const text = getCurrentSlideSpeechText();
     ttsService.prefetch(text, voiceName, voiceTone);
 
@@ -530,7 +539,7 @@ export default function App() {
         pitch: speechPitch,
       });
     }
-  }, [activeSlideIdx, currentSession.id, voiceName, voiceTone, autoRead, getCurrentSlideSpeechText, ttsEngine, speechSpeed, speechPitch]);
+  }, [user, activeSlideIdx, currentSession.id, voiceName, voiceTone, autoRead, getCurrentSlideSpeechText, ttsEngine, speechSpeed, speechPitch]);
 
   // Toggle TTS
   const handleToggleTTS = () => {
@@ -649,6 +658,33 @@ export default function App() {
     ? 'text-[13px]'
     : 'text-[14px]';
 
+  if (!authReady) {
+    return (
+      <div className="min-h-screen bg-[#f4f7fb] text-slate-700 flex flex-col items-center justify-center p-6 font-sans">
+        <div className="bg-white border border-[#dce8f3] rounded-2xl px-6 py-5 shadow-xs flex items-center gap-3 text-sm font-semibold text-slate-700">
+          <Loader2 className="w-5 h-5 text-[#00669e] animate-spin shrink-0" />
+          <span>Verificando acceso institucional con Google...</span>
+        </div>
+      </div>
+    );
+  }
+
+  if (!user) {
+    return (
+      <LoginScreen
+        onGoogleSignIn={handleGoogleSignIn}
+        authLoading={authLoading}
+        authError={syncNotice}
+        onClearError={() => setSyncNotice(null)}
+        ttsEngine={ttsEngine}
+        voiceTone={voiceTone}
+        speechSpeed={speechSpeed}
+        speechPitch={speechPitch}
+        voiceName={voiceName}
+      />
+    );
+  }
+
   return (
     <div className={`min-h-screen lg:h-screen bg-[#faf7f5] text-slate-700 flex flex-col lg:overflow-hidden font-sans ${fontSizeStyle}`}>
       
@@ -675,37 +711,6 @@ export default function App() {
           onSignOut={handleSignOut}
           onEnterFocusMode={toggleFocusMode}
         />
-      )}
-
-      {/* BANNER DE SINCRONIZACIÓN EN LA NUBE (Oculto en Modo Concentración) */}
-      {!isFocusMode && authReady && !user && !bannerDismissed && (
-        <div className="bg-gradient-to-r from-[#f3efff] via-[#fbf5f3] to-[#f3efff] border-b border-purple-200/70 px-4 py-2 flex-none">
-          <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs">
-            <div className="flex items-center gap-2 text-slate-700">
-              <Cloud className="w-4 h-4 text-[#9381ff] shrink-0" />
-              <span>
-                <strong className="text-slate-800">¿Cambias de computador?</strong> Inicia sesión con tu cuenta de Google para guardar tu avance en la nube y retomarlo desde cualquier equipo.
-              </span>
-            </div>
-            <div className="flex items-center gap-2 shrink-0">
-              <button
-                onClick={handleGoogleSignIn}
-                disabled={authLoading}
-                className="px-3 py-1 bg-[#9381ff] hover:bg-[#7f6df2] text-white font-bold rounded-lg text-[11px] flex items-center gap-1.5 shadow-2xs transition active:scale-95"
-              >
-                <LogIn className="w-3 h-3" />
-                <span>Entrar con Google</span>
-              </button>
-              <button
-                onClick={() => setBannerDismissed(true)}
-                title="Ocultar aviso"
-                className="p-1 text-slate-400 hover:text-slate-600 rounded-lg transition"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          </div>
-        </div>
       )}
 
       {!isFocusMode && syncNotice && (
