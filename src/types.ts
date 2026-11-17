@@ -59,6 +59,27 @@ export interface BitacoraEntry {
   updatedAt: string;
 }
 
+/** Estados permitidos para la ficha de evaluación docente de cada sesión. */
+export type TeacherEvaluationStatus = 'pending' | 'in_review' | 'approved' | 'needs_work';
+
+/**
+ * Evaluación docente por sesión. Siempre existe una ficha para cada una de las
+ * 8 sesiones, aunque todavía no haya sido revisada.
+ */
+export interface TeacherEvaluation {
+  sessionId: number;
+  status: TeacherEvaluationStatus;
+  score: number;
+  strengths: string;
+  improvements: string;
+  feedback: string;
+  reviewedChecklist: boolean;
+  reviewedQuiz: boolean;
+  reviewedBitacora: boolean;
+  evaluatedAt: string;
+  updatedAt: string;
+}
+
 export interface VisualStep {
   title: string;
   tool: string;

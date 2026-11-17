@@ -92,6 +92,54 @@ service cloud.firestore {
         || (value.bitacoraJson is string && value.bitacoraJson.size() <= 60000);
     }
 
+    // Una ficha de evaluación docente por sesión (S1 a S8).
+    function isValidTeacherEvaluation(rec) {
+      return rec is map
+        && rec.keys().hasOnly([
+          'sessionId',
+          'status',
+          'score',
+          'strengths',
+          'improvements',
+          'feedback',
+          'reviewedChecklist',
+          'reviewedQuiz',
+          'reviewedBitacora',
+          'evaluatedAt',
+          'updatedAt'
+        ])
+        && rec.sessionId is number && rec.sessionId >= 1 && rec.sessionId <= 8
+        && rec.status is string
+        && rec.status in ['pending', 'in_review', 'approved', 'needs_work']
+        && rec.score is number && rec.score >= 0 && rec.score <= 100
+        && rec.strengths is string && rec.strengths.size() <= 1000
+        && rec.improvements is string && rec.improvements.size() <= 1000
+        && rec.feedback is string && rec.feedback.size() <= 2000
+        && rec.reviewedChecklist is bool
+        && rec.reviewedQuiz is bool
+        && rec.reviewedBitacora is bool
+        && rec.evaluatedAt is string && rec.evaluatedAt.size() <= 30
+        && rec.updatedAt is string && rec.updatedAt.size() <= 30;
+    }
+
+    function isValidTeacherEvaluationEntry(evaluations, key) {
+      return !(key in evaluations) || isValidTeacherEvaluation(evaluations[key]);
+    }
+
+    function isValidTeacherEvaluationsMap(evaluations) {
+      return evaluations is map
+        && evaluations.size() <= 8
+        && evaluations.keys().hasOnly(['1', '2', '3', '4', '5', '6', '7', '8'])
+        && isValidTeacherEvaluationEntry(evaluations, '1')
+        && isValidTeacherEvaluationEntry(evaluations, '2')
+        && isValidTeacherEvaluationEntry(evaluations, '3')
+        && isValidTeacherEvaluationEntry(evaluations, '4')
+        && isValidTeacherEvaluationEntry(evaluations, '5')
+        && isValidTeacherEvaluationEntry(evaluations, '6')
+        && isValidTeacherEvaluationEntry(evaluations, '7')
+        && isValidTeacherEvaluationEntry(evaluations, '8');
+    }
+
     function isValidPreferences(prefs) {
       return prefs is map
         && prefs.keys().hasOnly([
@@ -135,6 +183,7 @@ service cloud.firestore {
           'evidences',
           'validatedCheckpoints',
           'bitacoraJson',
+          'teacherEvaluations',
           'preferences',
           'createdAt',
           'updatedAt'
@@ -165,6 +214,7 @@ service cloud.firestore {
         && (data.validatedCheckpoints.size() == 0 || data.validatedCheckpoints[0] is string)
         && isValidEvidencesMap(data.evidences)
         && isValidBitacoraJson(data)
+        && (!('teacherEvaluations' in data) || isValidTeacherEvaluationsMap(data.teacherEvaluations))
         && (!('preferences' in data) || isValidPreferences(data.preferences))
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
@@ -199,6 +249,7 @@ service cloud.firestore {
           'evidences',
           'validatedCheckpoints',
           'bitacoraJson',
+          'teacherEvaluations',
           'preferences',
           'updatedAt'
         ]);

@@ -26,10 +26,21 @@ import {
 } from './services/notebookSyncService';
 import { curriculumData, allFlatSessions } from './data/curriculumData';
 import { sessionSupplements } from './data/elearningContent';
-import { BitacoraEntry, QuizResultRecord, SessionData, TTSEngine, VoiceTone } from './types';
+import {
+  BitacoraEntry,
+  QuizResultRecord,
+  SessionData,
+  TTSEngine,
+  TeacherEvaluation,
+  VoiceTone,
+} from './types';
 import { ttsService } from './utils/ttsService';
 import { computeStudentBadges } from './utils/badges';
 import { getSessionPlan } from './utils/sessionPlan';
+import {
+  createDefaultTeacherEvaluations,
+  mergeTeacherEvaluations,
+} from './utils/teacherTracking';
 import { Header, type SyncStatus } from './components/Header';
 import { Sidebar } from './components/Sidebar';
 import { LoginScreen } from './components/LoginScreen';
@@ -45,6 +56,7 @@ import { HelpDialog } from './components/HelpDialog';
 import { AudioSettingsModal } from './components/AudioSettingsModal';
 import { TeacherPinModal } from './components/TeacherPinModal';
 import { DossierModal } from './components/DossierModal';
+import { TeacherTrackingModal } from './components/TeacherTrackingModal';
 
 const TABS: Array<{ id: StudentTab; label: string; icon: React.ComponentType<{ className?: string }> }> = [
   { id: 'aprender', label: 'Aprender', icon: BookOpen },
@@ -146,9 +158,18 @@ export default function App() {
     }
   });
 
+  const [teacherEvaluations, setTeacherEvaluations] = useState<Record<number, TeacherEvaluation>>(
+    () =>
+      mergeTeacherEvaluations(
+        allFlatSessions,
+        readJson<Record<number, TeacherEvaluation>>('ekiraya_teacher_evaluations', {})
+      )
+  );
+
   const [isAudioModalOpen, setIsAudioModalOpen] = useState(false);
   const [isPinModalOpen, setIsPinModalOpen] = useState(false);
   const [isDossierModalOpen, setIsDossierModalOpen] = useState(false);
+  const [isTeacherTrackingOpen, setIsTeacherTrackingOpen] = useState(false);
   const [dossierInitialView, setDossierInitialView] = useState<'dossier' | 'logros'>('dossier');
   const [isPlanModalOpen, setIsPlanModalOpen] = useState(false);
   const [isHelpOpen, setIsHelpOpen] = useState(false);
@@ -181,6 +202,10 @@ export default function App() {
   useEffect(() => localStorage.setItem('ekiraya_evidences', JSON.stringify(evidences)), [evidences]);
   useEffect(() => localStorage.setItem('ekiraya_validated_checkpoints', JSON.stringify(validatedCheckpoints)), [validatedCheckpoints]);
   useEffect(() => localStorage.setItem('ekiraya_bitacora', JSON.stringify(bitacora)), [bitacora]);
+  useEffect(
+    () => localStorage.setItem('ekiraya_teacher_evaluations', JSON.stringify(teacherEvaluations)),
+    [teacherEvaluations]
+  );
 
   useEffect(() => {
     getRedirectResult(auth).catch((err: unknown) => {
@@ -213,6 +238,7 @@ export default function App() {
     evidences,
     validatedCheckpoints,
     bitacora,
+    teacherEvaluations,
     preferences: {
       fontSizeLevel,
       ttsEngine,
@@ -224,7 +250,7 @@ export default function App() {
     },
   }), [
     studentName, brandName, completedSessions, completedChecklist, completedExercises,
-    quizResults, evidences, validatedCheckpoints, bitacora,
+    quizResults, evidences, validatedCheckpoints, bitacora, teacherEvaluations,
     fontSizeLevel, ttsEngine, voiceTone, speechSpeed, speechPitch, voiceName, autoRead,
   ]);
 
@@ -282,6 +308,7 @@ export default function App() {
           setEvidences(clean.evidences);
           setValidatedCheckpoints(clean.validatedCheckpoints);
           setBitacora(clean.bitacora);
+          setTeacherEvaluations(mergeTeacherEvaluations(allFlatSessions, clean.teacherEvaluations || {}));
           setFontSizeLevel(clean.preferences.fontSizeLevel);
           setTtsEngine(clean.preferences.ttsEngine);
           setVoiceTone(clean.preferences.voiceTone);
@@ -379,7 +406,7 @@ export default function App() {
       'ekiraya_student_name', 'ekiraya_brand_name', 'ekiraya_completed_sessions',
       'ekiraya_completed_checklist', 'ekiraya_completed_exercises', 'ekiraya_quiz_results',
       'ekiraya_quickcheck_v1', 'ekiraya_evidences', 'ekiraya_validated_checkpoints',
-      'ekiraya_bitacora', 'ekiraya_guest_mode',
+      'ekiraya_bitacora', 'ekiraya_teacher_evaluations', 'ekiraya_guest_mode',
     ].forEach((key) => localStorage.removeItem(key));
 
     hasCloudDocRef.current = false;
@@ -394,6 +421,7 @@ export default function App() {
     setEvidences({});
     setValidatedCheckpoints([]);
     setBitacora([]);
+    setTeacherEvaluations(createDefaultTeacherEvaluations(allFlatSessions));
     setSyncNotice(null);
     setSyncStatus('local');
   };
@@ -625,6 +653,7 @@ export default function App() {
             totalBadgesCount={badgeSummary.badges.length}
             onOpenLogros={() => openDossier('logros')}
             onOpenBitacora={() => setActiveTab('bitacora')}
+            onOpenTeacherTracking={() => setIsTeacherTrackingOpen(true)}
           />
         </div>
 
@@ -829,6 +858,10 @@ export default function App() {
                   setIsMobileSidebarOpen(false);
                   setActiveTab('bitacora');
                 }}
+                onOpenTeacherTracking={() => {
+                  setIsMobileSidebarOpen(false);
+                  setIsTeacherTrackingOpen(true);
+                }}
               />
             </div>
             <button
@@ -906,6 +939,19 @@ export default function App() {
         setBrandName={setBrandName}
         initialView={dossierInitialView}
         onExportJson={handleExportAllDataJson}
+      />
+
+      <TeacherTrackingModal
+        isOpen={isTeacherTrackingOpen}
+        onClose={() => setIsTeacherTrackingOpen(false)}
+        sessions={allFlatSessions}
+        evaluations={teacherEvaluations}
+        onChangeEvaluations={setTeacherEvaluations}
+        studentName={studentName}
+        completedChecklist={completedChecklist}
+        quizResults={quizResults}
+        bitacora={bitacora}
+        availabilityLabel={bitacoraAvailability}
       />
     </div>
   );

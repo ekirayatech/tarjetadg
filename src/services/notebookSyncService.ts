@@ -7,7 +7,14 @@ import {
   Unsubscribe,
 } from 'firebase/firestore';
 import { db, handleFirestoreError, OperationType } from '../firebase';
-import { BitacoraEntry, TTSEngine, VoiceTone, QuizResultRecord } from '../types';
+import {
+  BitacoraEntry,
+  TTSEngine,
+  VoiceTone,
+  QuizResultRecord,
+  TeacherEvaluation,
+  TeacherEvaluationStatus,
+} from '../types';
 
 export interface NotebookPreferences {
   fontSizeLevel: number;
@@ -29,6 +36,7 @@ export interface NotebookPayload {
   evidences: Record<number, string>;
   validatedCheckpoints: string[];
   bitacora: BitacoraEntry[];
+  teacherEvaluations: Record<number, TeacherEvaluation>;
   preferences: NotebookPreferences;
 }
 
@@ -69,6 +77,42 @@ export function sanitizeQuizResults(
 
 const cleanText = (value: unknown, max: number): string =>
   typeof value === 'string' ? value.trim().slice(0, max) : '';
+
+const VALID_TEACHER_STATUSES: TeacherEvaluationStatus[] = [
+  'pending',
+  'in_review',
+  'approved',
+  'needs_work',
+];
+
+/** Sanitiza las fichas de evaluación docente; siempre deja claves '1' a '8'. */
+export function sanitizeTeacherEvaluations(
+  evaluations: Record<number, TeacherEvaluation> | Record<string, TeacherEvaluation>
+): Record<string, TeacherEvaluation> {
+  const sanitized: Record<string, TeacherEvaluation> = {};
+  for (const key of VALID_SESSION_KEYS) {
+    const rec = (evaluations as Record<string, TeacherEvaluation | undefined>)[key];
+    if (!rec || typeof rec !== 'object') continue;
+
+    const status: TeacherEvaluationStatus = VALID_TEACHER_STATUSES.includes(rec.status)
+      ? rec.status
+      : 'pending';
+    sanitized[key] = {
+      sessionId: Number(key),
+      status,
+      score: Math.min(100, Math.max(0, Math.round(Number(rec.score) || 0))),
+      strengths: cleanText(rec.strengths, 1000),
+      improvements: cleanText(rec.improvements, 1000),
+      feedback: cleanText(rec.feedback, 2000),
+      reviewedChecklist: Boolean(rec.reviewedChecklist),
+      reviewedQuiz: Boolean(rec.reviewedQuiz),
+      reviewedBitacora: Boolean(rec.reviewedBitacora),
+      evaluatedAt: cleanText(rec.evaluatedAt, 30),
+      updatedAt: cleanText(rec.updatedAt, 30) || new Date().toISOString(),
+    };
+  }
+  return sanitized;
+}
 
 /** Sanitiza entradas de bitácora y elimina duplicados por id. */
 export function sanitizeBitacora(entries: BitacoraEntry[]): BitacoraEntry[] {
@@ -203,6 +247,7 @@ export function sanitizeNotebookPayload(payload: NotebookPayload) {
     evidences: sanitizeEvidences(payload.evidences || {}),
     validatedCheckpoints: cleanCheckpoints,
     bitacora: sanitizeBitacora(payload.bitacora || []),
+    teacherEvaluations: sanitizeTeacherEvaluations(payload.teacherEvaluations || {}),
     preferences: {
       fontSizeLevel: cleanFont,
       ttsEngine: cleanEngine,
@@ -255,6 +300,16 @@ export function subscribeToStudentNotebook(
         }
       }
 
+      const teacherEvaluationsMap: Record<number, TeacherEvaluation> = {};
+      if (raw.teacherEvaluations && typeof raw.teacherEvaluations === 'object') {
+        const clean = sanitizeTeacherEvaluations(
+          raw.teacherEvaluations as Record<string, TeacherEvaluation>
+        );
+        for (const key of VALID_SESSION_KEYS) {
+          if (clean[key]) teacherEvaluationsMap[Number(key)] = clean[key];
+        }
+      }
+
       const parsed: NotebookPayload = {
         studentName: typeof raw.studentName === 'string' ? raw.studentName : 'Estudiante Ekirayá',
         brandName: typeof raw.brandName === 'string' ? raw.brandName : 'Mi Marca Personal 2025',
@@ -265,6 +320,7 @@ export function subscribeToStudentNotebook(
         evidences: evidencesMap,
         validatedCheckpoints: Array.isArray(raw.validatedCheckpoints) ? raw.validatedCheckpoints : [],
         bitacora: migrateEvidencesToBitacora(evidencesMap, parseBitacoraJson(raw.bitacoraJson)),
+        teacherEvaluations: teacherEvaluationsMap,
         preferences: {
           fontSizeLevel:
             typeof raw.preferences?.fontSizeLevel === 'number' ? raw.preferences.fontSizeLevel : 0,

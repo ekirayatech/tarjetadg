@@ -8,6 +8,7 @@ import {
   Trophy,
   NotebookPen,
   Clock3,
+  ClipboardCheck,
 } from 'lucide-react';
 import { ChapterData, SessionData } from '../types';
 import { getSessionPlan } from '../utils/sessionPlan';
@@ -22,6 +23,7 @@ interface SidebarProps {
   totalBadgesCount?: number;
   onOpenLogros: () => void;
   onOpenBitacora: () => void;
+  onOpenTeacherTracking: () => void;
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({
@@ -34,6 +36,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   totalBadgesCount = 8,
   onOpenLogros,
   onOpenBitacora,
+  onOpenTeacherTracking,
 }) => (
   <aside className="bg-white rounded-2xl p-3.5 border-2 border-sky-200 flex flex-col min-h-0 shadow-sm h-full">
     <div className="flex items-center justify-between border-b border-sky-100 pb-2.5 mb-2.5 flex-none">
@@ -149,6 +152,17 @@ export const Sidebar: React.FC<SidebarProps> = ({
         <span className="text-[10px] px-2 py-0.5 rounded-full bg-sky-600 text-white font-black tabular-nums">
           {unlockedBadgesCount}/{totalBadgesCount}
         </span>
+      </button>
+      <button
+        type="button"
+        onClick={onOpenTeacherTracking}
+        className="w-full min-h-[48px] px-3 py-2 rounded-xl bg-white hover:bg-sky-50 border border-sky-200 flex items-center justify-between text-xs font-bold text-slate-800 transition"
+      >
+        <span className="flex items-center gap-2">
+          <ClipboardCheck className="w-4 h-4 text-sky-700" aria-hidden="true" />
+          Seguimiento docente
+        </span>
+        <ShieldCheck className="w-4 h-4 text-sky-700" aria-label="Requiere clave docente" />
       </button>
     </div>
   </aside>
