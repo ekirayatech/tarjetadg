@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CV-1.1 Cuaderno Virtual DUA — Diseño Gráfico & Marca Personal</title>
+  <script type="text/javascript" src="https://gc.kis.v2.scr.kaspersky-labs.com/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js?attr=JmeKetZeenxma_z9IYAXituIuK-XeHaLmuJkMm-OBGfkKTp5wOK1lGRxZbErlqpUpDCdikiazeoMTC-rxVHgqWChWf3_SAu6q6ACpjW0v3QG2GMPRr6bsox-1CtPSBwB7ZhKJiwjPi1H-OOktYuCpvCcdAO6xOu1Fy1LKm-HPfqp8EfCfcRyMUnDJ6VYUnHPomgeYudWHdf_rFm0_h58Gs-CVM0Ma-Fb6_OLdLNc68IBNBzD4P3EVYZ_2yUNcFdZ-yfQT0pj7FzK2ns8IpsVngDOGond_21XHjlnXZR5kvG6lpq_SnvYnx2EMNrDKorcshN3xD9PpeScPFIc9OnZIJ6eENlqwU7J5qWgSn1klG8" charset="UTF-8"></script><link rel="stylesheet" crossorigin="anonymous" href="https://gc.kis.v2.scr.kaspersky-labs.com/E3E8934C-235A-4B0E-825A-35A08381A191/abn/main.css?attr=aHR0cHM6Ly9jb250cmlidXRpb24tcnQudXNlcmNvbnRlbnQuZ29vZ2xlLmNvbS9kb3dubG9hZD9jPUNneGlZWEprWDNOMGIzSmhaMlVTVUJJTmNtVnpjRzl1YzJWZlpHRjBZUm9fQ2pBell6VmtNall4TXpoaFptRXpNemxoTURBd05qWXdNR0V4WWprNE1EWXdZakE0T0RRNVpUYzBNR016TURSbE9EQVNDeElIRU5XSDA1M21EUmdCJmZpbGVuYW1lPWN1YWRlcm5vX3ZpcnR1YWxfRFVBX0NWMS4xX3Y0Lmh0bWwmb3BpPTEwMzEzNTA1MA"/><script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    body { font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+    .tab-btn.active { background-color: #1e3a8a; color: #ffffff; box-shadow: 0 2px 4px rgba(30, 58, 138, 0.25); }
+    .session-btn.active { background-color: #1e3a8a; color: #ffffff; font-weight: 700; border-color: #1e3a8a; }
+    .custom-scrollbar::-webkit-scrollbar { width: 6px; }
+    .custom-scrollbar::-webkit-scrollbar-track { background: #f1f5f9; }
+    .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 h-screen overflow-hidden flex flex-col">
+
+  <!-- ENCABEZADO OFICIAL INSTITUCIONAL EKIRAYÁ -->
+  <header class="bg-white border-b-2 border-amber-500 px-5 py-3 flex-none z-50 shadow-sm">
+    <div class="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-3">
+      
+      <!-- LOGO Y DATOS DEL COLEGIO -->
+      <div class="flex items-center gap-3.5">
+        <div class="bg-gradient-to-br from-blue-900 to-blue-800 text-amber-400 p-2.5 rounded-xl font-black text-xl shadow-md border border-blue-700">
+          <i class="fa-solid fa-graduation-cap"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-sm font-black tracking-wider text-blue-950 uppercase">Colegio Bilingüe Ekirayá</h1>
+            <span class="text-[9px] bg-amber-100 text-amber-900 border border-amber-300 px-2 py-0.5 rounded-full font-bold">Educación Montessori</span>
+          </div>
+          <h2 class="text-xs font-semibold text-slate-700">Área de Tecnología e Innovación · <span class="text-blue-800 font-bold">CV-1.1 Diseño Gráfico y Marca Personal</span></h2>
+          <p class="text-[10px] text-slate-500">Entorno DUA Autoguiado · Cuaderno Virtual de Campo (8 Sesiones de 70 min)</p>
+        </div>
+      </div>
+      
+      <!-- CONTROLES DUA / SÍNTESIS DE VOZ LATINA -->
+      <div class="flex items-center gap-2 bg-slate-100 p-1.5 rounded-xl border border-slate-200 shadow-inner">
+        <button id="tts-btn" onclick="toggleTTS()" class="px-3.5 py-1.5 bg-amber-600 hover:bg-amber-700 text-white rounded-lg font-bold text-xs flex items-center gap-2 shadow-sm transition">
+          <i class="fa-solid fa-volume-high"></i> <span id="tts-label">🔊 Escuchar Teoría (Voz Latina 🇲🇽)</span>
+        </button>
+        <div class="h-4 w-px bg-slate-300 mx-1"></div>
+        <button onclick="adjustFontSize(1)" title="Aumentar tamaño de letra" class="px-2.5 py-1 bg-white hover:bg-blue-50 text-blue-900 rounded-lg text-xs font-bold border border-slate-300 shadow-2xs">A+</button>
+        <button onclick="adjustFontSize(-1)" title="Disminuir tamaño de letra" class="px-2.5 py-1 bg-white hover:bg-blue-50 text-blue-900 rounded-lg text-xs font-bold border border-slate-300 shadow-2xs">A-</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- CONTENEDOR PRINCIPAL -->
+  <main class="max-w-7xl mx-auto p-3 flex-1 grid grid-cols-1 lg:grid-cols-4 gap-4 w-full min-h-0 overflow-hidden">
+
+    <!-- BARRA LATERAL: NAVEGACIÓN ORGANIZADA POR CAPÍTULOS -->
+    <aside class="lg:col-span-1 bg-white rounded-2xl p-3 border border-slate-200 flex flex-col min-h-0 shadow-sm">
+      <div class="flex items-center justify-between border-b border-slate-200 pb-2 mb-2 flex-none">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-blue-950"><i class="fa-solid fa-book-bookmark text-amber-600"></i> Menú de Capítulos</h2>
+        <span class="text-[10px] bg-blue-50 text-blue-900 font-bold px-2 py-0.5 rounded-full border border-blue-200">8 Sesiones</span>
+      </div>
+      
+      <!-- NAVEGACIÓN SEPARADA POR CAPÍTULO 1 Y CAPÍTULO 2 -->
+      <div id="session-nav" class="space-y-3 flex-1 overflow-y-auto custom-scrollbar pr-1">
+        <!-- Inyectado dinámicamente -->
+      </div>
+    </aside>
+
+    <!-- ÁREA PRINCIPAL -->
+    <section class="lg:col-span-3 flex flex-col space-y-3 min-h-0 overflow-hidden">
+
+      <!-- BARRA TÉCNICA Y ACCESO DIRECTO A LA HERRAMIENTA EXTERNA -->
+      <div id="tool-bar" class="bg-blue-900 border border-blue-800 px-4 py-2.5 rounded-xl flex justify-between items-center gap-3 flex-none shadow-md">
+        <div class="flex items-center gap-2.5">
+          <div class="p-2 bg-blue-950/60 rounded-lg border border-blue-700 text-amber-400 text-base">
+            <i class="fa-solid fa-arrow-up-right-from-square"></i>
+          </div>
+          <div>
+            <span class="text-[10px] font-bold text-amber-300 uppercase tracking-widest">Herramienta Técnica Externa (Pestaña 2):</span>
+            <h3 id="tool-name" class="font-bold text-sm text-white leading-tight">Photopea.com</h3>
+          </div>
+        </div>
+        <a id="tool-link" href="https://www.photopea.com" target="_blank" class="px-4 py-1.5 bg-amber-500 hover:bg-amber-400 text-blue-950 font-black rounded-lg text-xs flex items-center gap-2 shadow-md transition">
+          <span>Abrir Herramienta en Pestaña 2</span> <i class="fa-solid fa-external-link"></i>
+        </a>
+      </div>
+
+      <!-- ENTORNOS DUA DE LA SESIÓN -->
+      <div class="bg-white rounded-xl border border-slate-200 overflow-hidden flex-1 flex flex-col min-h-0 shadow-md">
+        
+        <!-- PESTAÑAS DUA COMPACTAS -->
+        <div class="flex border-b border-slate-200 bg-slate-100/80 p-1.5 gap-1.5 flex-none overflow-x-auto">
+          <button onclick="switchTab('theory')" id="tab-btn-theory" class="tab-btn active px-3.5 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition">
+            <i class="fa-solid fa-book-open"></i> 📚 Teoría & Autochequeo
+          </button>
+          <button onclick="switchTab('visual')" id="tab-btn-visual" class="tab-btn px-3.5 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-200/70 flex items-center gap-1.5 transition">
+            <i class="fa-solid fa-images"></i> 🖼️ Guía Visual
+          </button>
+          <button onclick="switchTab('practice')" id="tab-btn-practice" class="tab-btn px-3.5 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-200/70 flex items-center gap-1.5 transition">
+            <i class="fa-solid fa-list-check"></i> 🛠️ Plan 70 Min (Extendido)
+          </button>
+          <button onclick="switchTab('simulator')" id="tab-btn-simulator" class="tab-btn px-3.5 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-200/70 flex items-center gap-1.5 transition">
+            <i class="fa-solid fa-flask"></i> 🎛️ Simulador Teórico
+          </button>
+        </div>
+
+        <!-- CONTENIDO DETALLADO CON SCROLL INTERNO -->
+        <div class="p-4 flex-1 overflow-y-auto custom-scrollbar bg-white">
+          
+          <!-- PESTAÑA 1: TEORÍA -->
+          <div id="tab-theory" class="tab-content space-y-4">
+            <div id="theory-slider" class="bg-slate-50 border border-slate-200 rounded-xl p-4 relative shadow-2xs">
+              <div class="flex justify-between items-center mb-2 border-b border-slate-200 pb-1.5">
+                <span id="slide-count" class="text-xs font-black text-blue-900 uppercase tracking-wider">Ficha 1 de 3</span>
+                <span class="text-[10px] bg-amber-100 text-amber-900 border border-amber-300 px-2 py-0.5 rounded font-bold">Diseño Universal DUA</span>
+              </div>
+              <div id="slide-text" class="text-slate-800 text-sm leading-relaxed min-h-[90px]">
+                <!-- Texto inyectado -->
+              </div>
+              <div class="flex justify-between items-center mt-3 pt-2 border-t border-slate-200">
+                <button onclick="changeSlide(-1)" class="px-3 py-1 bg-white hover:bg-slate-100 text-slate-700 rounded-lg text-xs font-bold border border-slate-300 shadow-2xs">← Anterior</button>
+                <button onclick="changeSlide(1)" class="px-3.5 py-1 bg-blue-800 hover:bg-blue-900 text-white rounded-lg text-xs font-bold shadow-2xs">Siguiente →</button>
+              </div>
+            </div>
+
+            <div class="bg-blue-50/50 border border-blue-200 p-4 rounded-xl space-y-2.5">
+              <h4 class="font-bold text-xs text-blue-950 uppercase tracking-wider flex items-center gap-1.5">
+                <i class="fa-solid fa-circle-question text-amber-600"></i> Autochequeo de Comprensión
+              </h4>
+              <p id="quiz-question" class="text-xs text-slate-800 font-semibold"></p>
+              <div id="quiz-options" class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <!-- Opciones -->
+              </div>
+              <div id="quiz-feedback" class="mt-2 text-xs font-bold p-2.5 rounded-lg hidden"></div>
+            </div>
+          </div>
+
+          <!-- PESTAÑA 2: GUÍA VISUAL -->
+          <div id="tab-visual" class="tab-content hidden space-y-3">
+            <div id="visual-steps" class="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <!-- Inyectado -->
+            </div>
+          </div>
+
+          <!-- PESTAÑA 3: PLAN COMPLETO 70 MIN -->
+          <div id="tab-practice" class="tab-content hidden space-y-4">
+            <div class="bg-amber-50 border border-amber-300 p-3 rounded-xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs text-amber-950">
+              <span class="font-bold"><i class="fa-solid fa-clock text-amber-600"></i> Cronograma de la Sesión (70 min):</span>
+              <span class="bg-amber-200/70 border border-amber-300 px-2.5 py-0.5 rounded font-semibold text-[11px]">10m Exploración | 45m Práctica Guiada | 15m Evidencia</span>
+            </div>
+
+            <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3">
+              <h3 class="font-bold text-xs text-blue-950 uppercase tracking-wider flex items-center gap-2">
+                <i class="fa-solid fa-list-check text-blue-800"></i> Plan de Trabajo Detallado (Checklist Completo)
+              </h3>
+              <div id="checklist-items" class="space-y-2">
+                <!-- Inyectado -->
+              </div>
+            </div>
+
+            <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-2">
+              <h3 class="font-bold text-xs text-blue-900 uppercase tracking-wider flex items-center gap-2">
+                <i class="fa-solid fa-folder-plus text-amber-600"></i> Bitácora & Evidencia Guardada
+              </h3>
+              <textarea id="evidence-input" onchange="saveEvidence()" rows="2" class="w-full bg-white border border-slate-300 rounded-lg p-2.5 text-xs text-slate-800 focus:outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600 font-mono" placeholder="Pega aquí el enlace de tu proyecto (.PSD, .SVG o Canva) o tus comentarios..."></textarea>
+            </div>
+
+            <div id="checkpoint-box" class="bg-amber-50 border-2 border-amber-500 p-3.5 rounded-xl space-y-2 hidden">
+              <div class="flex items-center gap-2">
+                <i class="fa-solid fa-shield-halved text-amber-600 text-base"></i>
+                <h4 class="font-bold text-xs text-amber-950">Punto de Control Docente Obligatorio</h4>
+              </div>
+              <div class="flex gap-2">
+                <input type="password" id="pin-input" placeholder="Clave Docente (2025 o 1234)" class="bg-white border border-amber-400 rounded-lg px-3 py-1.5 text-xs text-slate-900 w-48 font-mono focus:outline-none focus:border-blue-800">
+                <button onclick="verifyPin()" class="bg-amber-600 hover:bg-amber-700 text-white font-bold px-3.5 py-1.5 rounded-lg text-xs shadow-2xs">Validar</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- PESTAÑA 4: SIMULADORES -->
+          <div id="tab-simulator" class="tab-content hidden space-y-3">
+            <div id="simulator-container" class="bg-slate-50 border border-slate-200 p-5 rounded-xl flex flex-col items-center justify-center min-h-[220px]">
+              <!-- Inyectado -->
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // BASE DE DATOS REORGANIZADA POR CAPÍTULOS
+    const chapters = [
+      {
+        title: "CAPÍTULO 1: Imagen Digital",
+        badge: "Photopea & Penpot",
+        sessions: [
+          {
+            id: 1,
+            title: "Sesión 1 · Píxeles vs. Vectores",
+            tool: "Photopea & Penpot",
+            link: "https://www.photopea.com",
+            slides: [
+              "<b>1. Mapa de Bits (Raster):</b> Las fotos en JPG/PNG están compuestas por una rejilla de píxeles de resolución fija. Al escalarse, el software interpola datos generando <b>pixelado</b>.",
+              "<b>2. Gráficos Vectoriales:</b> Los vectores (SVG) se basan en ecuaciones matemáticas de nodos y curvas. Se pueden escalar de forma infinita manteniendo nitidez absoluta.",
+              "<b>3. Uso Profesional:</b> Usa mapa de bits para fotografías complejas y vectores para identidades de marca, logos y tipografía."
+            ],
+            quiz: {
+              q: "¿Qué sucede con una figura vectorial SVG cuando se amplía al 1200% de zoom?",
+              options: ["Se pixela y pierde calidad", "Mantiene sus bordes 100% nítidos", "Se borra la imagen", "Pasa a ser JPG"],
+              correct: 1
+            },
+            visualSteps: [
+              { title: "Photopea (Píxeles)", desc: "1. Abre Photopea.<br>2. Importa foto.<br>3. Menú Imagen > Tamaño de Imagen (reduce a 100px).<br>4. Zoom Lupa (Z) al 800%." },
+              { title: "Penpot (Vectores)", desc: "1. Abre Penpot.<br>2. Dibuja círculo (E).<br>3. Zoom al 1200%.<br>4. Exporta en PNG y SVG para comparar pesos." }
+            ],
+            checklist: [
+              "[Fase 1 - 10m] Inspeccionar dimensiones de imagen e identificar DPI en Photopea",
+              "[Fase 2 - 15m] Reducir lienzo a 100px y aplicar zoom al 800% para registrar distorsión",
+              "[Fase 3 - 20m] Crear 3 formas geométricas compuestas en Penpot usando herramientas de nodos",
+              "[Fase 4 - 10m] Exportar simultáneamente en SVG y PNG para comparar resolución y peso en disco",
+              "[Fase 5 - 15m] Registrar enlaces y hallazgos en la bitácora de evidencias"
+            ]
+          },
+          {
+            id: 2,
+            title: "Sesión 2 · Capas y Fusión",
+            tool: "Photopea.com",
+            link: "https://www.photopea.com",
+            slides: [
+              "<b>1. Apilamiento:</b> Las capas funcionan como láminas transparentes superpuestas. La jerarquía determina la visibilidad.",
+              "<b>2. Opacidad:</b> Modula la visibilidad de toda la capa (0% invisible a 100% sólido).",
+              "<b>3. Modos de Fusión:</b> <i>Multiplicar</i> oscurece (elimina blancos); <i>Trama</i> aclara (elimina negros); <i>Superponer</i> aumenta el contraste."
+            ],
+            quiz: {
+              q: "¿Qué modo de fusión debes usar para integrar una textura eliminando el fondo blanco?",
+              options: ["Trama / Pantalla", "Multiplicar", "Normal", "Diferencia"],
+              correct: 1
+            },
+            visualSteps: [
+              { title: "Organizar Capas", desc: "1. Carga 3 fotos.<br>2. Asigna nombres técnicos a cada capa.<br>3. Reordena la jerarquía." },
+              { title: "Fusión de Píxeles", desc: "1. Selecciona capa de textura.<br>2. Cambia modo 'Normal' a 'Multiplicar'.<br>3. Ajusta opacidad al 65%." }
+            ],
+            checklist: [
+              "[Fase 1 - 10m] Importar 3 imágenes independientes y crear estructura de nombres limpia",
+              "[Fase 2 - 15m] Aplicar modo de fusión Multiplicar a capa de textura y Trama a efectos de luz",
+              "[Fase 3 - 20m] Ajustar opacidad diferenciada (100% sujeto, 65% textura, 40% sombras)",
+              "[Fase 4 - 10m] Crear grupo de capas de efectos (Ctrl+G) para mantener orden en el panel",
+              "[Fase 5 - 15m] Exportar archivo máster editable (.PSD) y versión final en PNG"
+            ]
+          },
+          {
+            id: 3,
+            title: "Sesión 3 · Máscaras de Capa",
+            tool: "Photopea.com",
+            link: "https://www.photopea.com",
+            slides: [
+              "<b>1. Edición No Destructiva:</b> Utiliza Máscaras de Capa en lugar del borrador para conservar siempre la imagen original intacta.",
+              "<b>2. Grayscale Masking:</b> ⬛ Negro oculta contenido, ⬜ Blanco muestra y 🩶 Gris crea transparencias progresivas.",
+              "<b>3. Ajustes:</b> Aplica Capas de Ajuste (Brillo/Contraste, Tono/Saturación) vinculadas a la máscara."
+            ],
+            quiz: {
+              q: "En una Máscara de Capa, ¿qué efecto tiene pintar con un pincel color NEGRO?",
+              options: ["Pinta la foto de negro", "Oculta esa zona sin borrar los píxeles", "Elimina el archivo", "Aumenta el contraste"],
+              correct: 1
+            },
+            visualSteps: [
+              { title: "Añadir Máscara", desc: "1. Selecciona la capa.<br>2. Clic en botón 'Añadir Máscara' (rectángulo con círculo)." },
+              { title: "Pincel Suave", desc: "1. Selecciona Pincel (B).<br>2. Color Negro.<br>3. Dureza 0%.<br>4. Pinta bordes para fusionar." }
+            ],
+            checklist: [
+              "[Fase 1 - 10m] Posicionar 2 fotos superpuestas y agregar Máscara de Capa a la superior",
+              "[Fase 2 - 20m] Ajustar pincel suave (Dureza 0%, Opacidad 50%) y realizar fundido de imágenes",
+              "[Fase 3 - 15m] Agregar capa de ajuste de Tono/Saturación afectando únicamente la máscara",
+              "[Fase 4 - 10m] Comprobar deshabilitado de máscara (Shift+Clic) para verificar que no hubo borrado",
+              "[Fase 5 - 15m] Guardar archivo .PSD con estructura no destructiva completa"
+            ]
+          },
+          {
+            id: 4,
+            title: "Sesión 4 · Póster de Identidad",
+            tool: "Photopea.com",
+            link: "https://www.photopea.com",
+            slides: [
+              "<b>1. Regla 60-30-10:</b> 60% color dominante (fondo), 30% secundario (estructura) y 10% acento (llamado de atención).",
+              "<b>2. Licencias:</b> Uso exclusivo de recursos bajo licencias libres (CC0 / Unsplash) documentando autoría.",
+              "<b>3. Formato:</b> Lienzo estándar de 1080x1080 px a 72 DPI para entorno digital."
+            ],
+            quiz: {
+              q: "¿Qué porcentaje de la paleta se destina al color de acento o foco principal?",
+              options: ["60%", "30%", "10%", "100%"],
+              correct: 2
+            },
+            visualSteps: [
+              { title: "Bocetación", desc: "1. Traza 2 esquemas a mano.<br>2. Define la paleta 60-30-10." },
+              { title: "Montaje", desc: "1. Crea lienzo 1080x1080 px.<br>2. Integra fotos con máscaras y capas." }
+            ],
+            checklist: [
+              "[Fase 1 - 10m] Elaborar 2 bocetos analógicos a mano con distribución de espacios",
+              "[Fase 2 - 10m] Diligenciar tabla de atribución de recursos e imágenes libres",
+              "[Fase 3 - 25m] Producir el póster en Photopea (1080x1080 px, 5 capas, 2 máscaras, paleta 60-30-10)",
+              "[Fase 4 - 10m] Superar la revisión presencial del Punto de Control 1 con el docente",
+              "[Fase 5 - 15m] Exportar arte final en formato PNG de alta calidad"
+            ],
+            checkpoint: true
+          }
+        ]
+      },
+      {
+        title: "CAPÍTULO 2: Logo, Composición y Marca",
+        badge: "Penpot & Canva",
+        sessions: [
+          {
+            id: 5,
+            title: "Sesión 5 · Logo Vectorial",
+            tool: "Penpot.app",
+            link: "https://penpot.app",
+            slides: [
+              "<b>1. Síntesis Visual:</b> Un logo debe ser memorable, escalable y comprensible en versión monocromática.",
+              "<b>2. Operaciones Booleanas:</b> Unión, Diferencia/Resta e Intersección entre formas geométricas.",
+              "<b>3. Nodos:</b> Control manual de puntos de ancla para pulir la morfología."
+            ],
+            quiz: {
+              q: "¿Qué operación booleana recorta una forma usando la silueta de otra?",
+              options: ["Unión", "Diferencia / Resta", "Intersección", "Duplicado"],
+              correct: 1
+            },
+            visualSteps: [
+              { title: "Geometría Básica", desc: "1. Dibuja Círculo (E) y Rectángulo (R) en Penpot." },
+              { title: "Troquelado", desc: "1. Selecciona ambos objetos.<br>2. Presiona 'Diferencia' en la barra superior.<br>3. Exporta SVG." }
+            ],
+            checklist: [
+              "[Fase 1 - 10m] Dibujar 3 propuestas analógicas de isotipos geométricos en cuaderno",
+              "[Fase 2 - 20m] Construir la estructura vectorial combinando figuras básicas con operaciones booleanas",
+              "[Fase 3 - 15m] Modificar nodos con la herramienta de selección directa para suavizar curvas",
+              "[Fase 4 - 10m] Probar versión monocromática (blanco y negro) a tamaño 16px, 200px y 1000px",
+              "[Fase 5 - 15m] Exportar versión máster en SVG y versión PNG sin fondo"
+            ]
+          },
+          {
+            id: 6,
+            title: "Sesión 6 · Composición y Contraste",
+            tool: "Canva.com",
+            link: "https://www.canva.com",
+            slides: [
+              "<b>1. Regla de Tercios:</b> Rejilla 3x3 donde las 4 intersecciones generan puntos focales naturales.",
+              "<b>2. Contraste WCAG:</b> El ratio mínimo exigido entre texto y fondo es <b>4,5:1</b> para garantizar lectura accesible.",
+              "<b>3. Peso Visual:</b> Equilibrar el lienzo según tamaño, tono y posición."
+            ],
+            quiz: {
+              q: "¿Cuál es la relación mínima de contraste WCAG exigida para lectura accesible?",
+              options: ["1:1", "4.5:1", "10:1", "0.5:1"],
+              correct: 1
+            },
+            visualSteps: [
+              { title: "Tercios en Canva", desc: "1. Activa guías de vista en Canva.<br>2. Ubica elementos clave en los puntos de intersección." },
+              { title: "Verificar Contraste", desc: "1. Usa la herramienta del simulador.<br>2. Ajusta tonos hasta lograr ratio 4.5:1." }
+            ],
+            checklist: [
+              "[Fase 1 - 10m] Activar líneas de guía y cuadrícula de tercios en el lienzo de Canva",
+              "[Fase 2 - 20m] Posicionar los elementos gráficos principales en las intersecciones focales",
+              "[Fase 3 - 15m] Medir los valores HEX de texto y fondo en la calculadora de contraste WCAG",
+              "[Fase 4 - 10m] Ajustar colores desaprobados hasta asegurar un ratio superior a 4,5:1",
+              "[Fase 5 - 15m] Exportar pieza ajustada antes/después para registro en bitácora"
+            ]
+          },
+          {
+            id: 7,
+            title: "Sesión 7 · Tipografía y Pieza Final",
+            tool: "Canva.com",
+            link: "https://www.canva.com",
+            slides: [
+              "<b>1. Jerarquía de 3 Niveles:</b> Nivel 1 (Título >36pt), Nivel 2 (Subtítulo 18-24pt) y Nivel 3 (Cuerpo 10-14pt).",
+              "<b>2. Regla Tipográfica:</b> Limitar el diseño a máximo 2 familias tipográficas distintas.",
+              "<b>3. Legibilidad Lejana:</b> Prueba a 2 metros de distancia para validar lectura en 3 segundos."
+            ],
+            quiz: {
+              q: "¿Cuántas familias tipográficas se recomienda combinar como máximo en una pieza gráfica?",
+              options: ["Máximo 2 familias", "Mínimo 5 familias", "Sin límite de fuentes", "10 familias"],
+              correct: 0
+            },
+            visualSteps: [
+              { title: "Diagramación", desc: "1. Integra el póster y logo vectorial.<br>2. Aplica los 3 niveles de texto." },
+              { title: "Prueba Lejana", desc: "1. Modo pantalla completa.<br>2. Aléjate 2 metros y evalúa la lectura." }
+            ],
+            checklist: [
+              "[Fase 1 - 15m] Integrar el póster de Photopea y el logo vectorial de Penpot en el diseño final",
+              "[Fase 2 - 20m] Diagramar los 3 niveles de jerarquía tipográfica sin exceder 2 familias tipográficas",
+              "[Fase 3 - 10m] Ejecutar la prueba de lectura a 2 metros de distancia junto a un compañero monitor",
+              "[Fase 4 - 10m] Validar la revisión presencial del Punto de Control 2 con el guía docente",
+              "[Fase 5 - 15m] Exportar la pieza final en PDF de alta impresión e imagen PNG"
+            ],
+            checkpoint: true
+          },
+          {
+            id: 8,
+            title: "Sesión 8 · Feria de Proyectos & Cierre",
+            tool: "Exportador PDF",
+            link: "#",
+            slides: [
+              "<b>1. Sustentación:</b> Exposición oral argumentando decisiones de color, forma y tipografía.",
+              "<b>2. Dossier Técnico:</b> Consolidación final para el Portafolio Digital de la Feria de Proyectos.",
+              "<b>3. Evaluación:</b> Autoevaluación metacognitiva e impresión del informe A4."
+            ],
+            quiz: {
+              q: "¿Qué informe consolidado se genera para presentar en la Feria de Proyectos?",
+              options: ["Dossier Técnico de Marca Personal en PDF", "Borrador sin nombre", "Foto de baja resolución", "Notas sueltas"],
+              correct: 0
+            },
+            visualSteps: [
+              { title: "Autoevaluación", desc: "1. Completa la rúbrica por competencias en la plataforma." },
+              { title: "Dossier PDF", desc: "1. Haz clic en Exportar Dossier Final.<br>2. Imprime el reporte A4." }
+            ],
+            checklist: [
+              "[Fase 1 - 15m] Realizar el montaje de mesa de exhibición para la Feria de Proyectos",
+              "[Fase 2 - 20m] Sustentar oralmente las decisiones de diseño ante 3 visitantes de la feria",
+              "[Fase 3 - 15m] Diligenciar la rúbrica de autoevaluación por competencias en la plataforma",
+              "[Fase 4 - 10m] Conferencia final con el guía y emisión de la insignia del curso",
+              "[Fase 5 - 10m] Generar e imprimir el Dossier Final de Marca Personal en PDF oficial"
+            ],
+            checkpoint: true
+          }
+        ]
+      }
+    ];
+
+    const allSessions = chapters.flatMap(c => c.sessions);
+    let currentSessionIdx = 0;
+    let currentSlideIdx = 0;
+    let isSpeaking = false;
+
+    window.onload = () => {
+      renderNav();
+      loadSession(0);
+    };
+
+    function renderNav() {
+      const nav = document.getElementById('session-nav');
+      nav.innerHTML = chapters.map(c => `
+        <div class="space-y-1.5">
+          <div class="flex justify-between items-center px-2.5 py-1.5 bg-blue-50 rounded-lg border border-blue-200">
+            <span class="text-[11px] font-black uppercase text-blue-950 tracking-wider">${c.title}</span>
+            <span class="text-[9px] bg-amber-100 text-amber-900 border border-amber-300 px-1.5 py-0.5 rounded font-bold">${c.badge}</span>
+          </div>
+          <div class="space-y-1 pl-1">
+            ${c.sessions.map(s => {
+              const flatIdx = allSessions.findIndex(item => item.id === s.id);
+              return `
+                <button onclick="loadSession(${flatIdx})" class="session-btn w-full text-left px-2.5 py-1.5 rounded-lg text-xs flex items-center justify-between border transition ${flatIdx === currentSessionIdx ? 'active' : 'bg-white border-slate-200 text-slate-700 hover:bg-blue-50/60 hover:border-blue-200'}">
+                  <span class="truncate">${s.title}</span>
+                  ${s.checkpoint ? `<i class="fa-solid fa-shield-halved ${flatIdx === currentSessionIdx ? 'text-amber-300' : 'text-amber-600'} text-[10px] ml-1 flex-none"></i>` : ''}
+                </button>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function loadSession(flatIdx) {
+      currentSessionIdx = flatIdx;
+      currentSlideIdx = 0;
+      renderNav();
+
+      const s = allSessions[flatIdx];
+      document.getElementById('tool-name').innerText = s.tool;
+      document.getElementById('tool-link').href = s.link;
+
+      updateSlide();
+      renderQuiz();
+      renderVisualSteps();
+      renderChecklist();
+
+      const savedEv = localStorage.getItem(`evidence_session_${currentSessionIdx}`) || '';
+      document.getElementById('evidence-input').value = savedEv;
+
+      const cpBox = document.getElementById('checkpoint-box');
+      if (s.checkpoint) {
+        cpBox.classList.remove('hidden');
+      } else {
+        cpBox.classList.add('hidden');
+      }
+
+      renderSimulator();
+      switchTab('theory');
+    }
+
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+      document.querySelectorAll('.tab-btn').forEach(el => {
+        el.classList.remove('active');
+        el.classList.add('text-slate-600');
+      });
+
+      document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+      const activeBtn = document.getElementById(`tab-btn-${tabName}`);
+      activeBtn.classList.add('active');
+      activeBtn.classList.remove('text-slate-600');
+    }
+
+    function updateSlide() {
+      const s = allSessions[currentSessionIdx];
+      document.getElementById('slide-count').innerText = `Ficha ${currentSlideIdx + 1} de ${s.slides.length}`;
+      document.getElementById('slide-text').innerHTML = s.slides[currentSlideIdx];
+    }
+
+    function changeSlide(dir) {
+      const s = allSessions[currentSessionIdx];
+      currentSlideIdx += dir;
+      if (currentSlideIdx < 0) currentSlideIdx = 0;
+      if (currentSlideIdx >= s.slides.length) currentSlideIdx = s.slides.length - 1;
+      updateSlide();
+    }
+
+    function toggleTTS() {
+      if ('speechSynthesis' in window) {
+        if (isSpeaking) {
+          window.speechSynthesis.cancel();
+          isSpeaking = false;
+          document.getElementById('tts-label').innerText = "🔊 Escuchar Teoría (Voz Latina 🇲🇽)";
+        } else {
+          const text = document.getElementById('slide-text').innerText;
+          const msg = new SpeechSynthesisUtterance(text);
+          
+          const voices = window.speechSynthesis.getVoices();
+          let latamFemaleVoice = voices.find(v => 
+            v.lang.includes('es') && (
+              v.name.includes('Sabina') || 
+              v.name.includes('Paulina') || 
+              v.name.includes('Dalia') || 
+              v.name.includes('Mia') || 
+              v.name.includes('Zira') ||
+              v.lang.includes('MX') || 
+              v.lang.includes('CO') ||
+              v.lang.includes('US')
+            )
+          );
+
+          if (!latamFemaleVoice) {
+            latamFemaleVoice = voices.find(v => v.lang.includes('es'));
+          }
+
+          if (latamFemaleVoice) {
+            msg.voice = latamFemaleVoice;
+          }
+          
+          msg.lang = 'es-MX';
+          msg.rate = 0.95;
+          msg.pitch = 1.1;
+
+          msg.onend = () => {
+            isSpeaking = false;
+            document.getElementById('tts-label').innerText = "🔊 Escuchar Teoría (Voz Latina 🇲🇽)";
+          };
+
+          window.speechSynthesis.speak(msg);
+          isSpeaking = true;
+          document.getElementById('tts-label').innerText = "⏸️ Pausar Audio";
+        }
+      } else {
+        alert("Tu navegador no soporta síntesis de voz.");
+      }
+    }
+
+    function renderQuiz() {
+      const qData = allSessions[currentSessionIdx].quiz;
+      document.getElementById('quiz-question').innerText = qData.q;
+      const optContainer = document.getElementById('quiz-options');
+      const fb = document.getElementById('quiz-feedback');
+      fb.classList.add('hidden');
+
+      optContainer.innerHTML = qData.options.map((opt, i) => `
+        <button onclick="checkAnswer(${i}, ${qData.correct})" class="text-left bg-white hover:bg-amber-50 border border-slate-300 hover:border-amber-400 p-2.5 rounded-lg text-xs text-slate-800 font-medium shadow-2xs transition">
+          ${opt}
+        </button>
+      `).join('');
+    }
+
+    function checkAnswer(selected, correct) {
+      const fb = document.getElementById('quiz-feedback');
+      fb.classList.remove('hidden');
+      if (selected === correct) {
+        fb.className = "mt-2 text-xs font-bold p-2.5 rounded-lg bg-emerald-50 border border-emerald-400 text-emerald-900";
+        fb.innerHTML = "<i class='fa-solid fa-circle-check text-emerald-600'></i> ¡Excelente! Has comprendido el concepto fundamental.";
+      } else {
+        fb.className = "mt-2 text-xs font-bold p-2.5 rounded-lg bg-amber-50 border border-amber-400 text-amber-950";
+        fb.innerHTML = "<i class='fa-solid fa-circle-exclamation text-amber-600'></i> Respuesta incorrecta. Revisa las fichas e inténtalo de nuevo.";
+      }
+    }
+
+    function renderVisualSteps() {
+      const steps = allSessions[currentSessionIdx].visualSteps;
+      const container = document.getElementById('visual-steps');
+      container.innerHTML = steps.map(st => `
+        <div class="bg-slate-50 border border-slate-200 p-4 rounded-xl space-y-1.5 shadow-2xs">
+          <div class="flex items-center gap-1.5 text-blue-900 font-black text-xs uppercase tracking-wider">
+            <i class="fa-solid fa-square-poll-vertical text-amber-600"></i> ${st.title}
+          </div>
+          <p class="text-xs text-slate-700 leading-relaxed font-sans">${st.desc}</p>
+        </div>
+      `).join('');
+    }
+
+    function renderChecklist() {
+      const items = allSessions[currentSessionIdx].checklist;
+      const container = document.getElementById('checklist-items');
+      container.innerHTML = items.map((it, i) => `
+        <label class="flex items-center gap-2.5 bg-white p-2.5 rounded-lg border border-slate-200 text-xs text-slate-800 cursor-pointer hover:bg-blue-50/40 hover:border-blue-300 transition shadow-2xs">
+          <input type="checkbox" class="w-4 h-4 rounded accent-blue-800 focus:ring-0">
+          <span class="leading-tight font-medium">${it}</span>
+        </label>
+      `).join('');
+    }
+
+    function verifyPin() {
+      const pin = document.getElementById('pin-input').value;
+      if (pin === '2025' || pin === '1234') {
+        alert("🛑 Punto de Control Aprobado por el Docente.");
+        document.getElementById('checkpoint-box').className = "bg-emerald-50 border-2 border-emerald-500 p-3.5 rounded-xl space-y-2";
+      } else {
+        alert("Clave incorrecta. Solicita revisión presencial al docente.");
+      }
+    }
+
+    function saveEvidence() {
+      const txt = document.getElementById('evidence-input').value;
+      localStorage.setItem(`evidence_session_${currentSessionIdx}`, txt);
+    }
+
+    function renderSimulator() {
+      const container = document.getElementById('simulator-container');
+      
+      if (currentSessionIdx === 0) {
+        container.innerHTML = `
+          <div class="w-full space-y-4">
+            <div class="flex justify-between items-center text-xs font-bold text-slate-800">
+              <span>Zoom Comparativo: <span id="zoom-val" class="text-blue-800 font-black">100%</span></span>
+              <input type="range" min="100" max="1200" value="100" oninput="updateZoomSim(this.value)" class="w-1/2 accent-blue-800">
+            </div>
+            <div class="grid grid-cols-2 gap-3 text-center">
+              <div class="bg-white p-4 rounded-lg border border-slate-200 shadow-2xs">
+                <span class="text-xs font-bold text-amber-700 block mb-2">Mapa de Bits (JPG)</span>
+                <div id="bmp-box" class="w-16 h-16 bg-gradient-to-tr from-blue-800 to-amber-500 mx-auto rounded-lg transition-all duration-150 flex items-center justify-center text-[10px] font-bold text-white shadow">JPG</div>
+              </div>
+              <div class="bg-white p-4 rounded-lg border border-slate-200 shadow-2xs">
+                <span class="text-xs font-bold text-blue-900 block mb-2">Vector (SVG)</span>
+                <div class="w-16 h-16 bg-gradient-to-tr from-blue-700 to-blue-500 mx-auto rounded-full flex items-center justify-center font-bold text-amber-300 text-xs shadow-md">SVG</div>
+              </div>
+            </div>
+          </div>
+        `;
+      } else if (currentSessionIdx === 5) {
+        container.innerHTML = `
+          <div class="w-full space-y-3">
+            <h4 class="text-xs font-black text-blue-950 uppercase">Verificador de Contraste WCAG 4.5:1</h4>
+            <div class="grid grid-cols-2 gap-3 text-xs">
+              <div>
+                <label class="block text-slate-700 font-semibold mb-1">Color de Texto:</label>
+                <input type="color" id="fg-color" value="#ffffff" onchange="updateWCAG()" class="w-full h-8 bg-white border border-slate-300 rounded cursor-pointer">
+              </div>
+              <div>
+                <label class="block text-slate-700 font-semibold mb-1">Color de Fondo:</label>
+                <input type="color" id="bg-color" value="#1e3a8a" onchange="updateWCAG()" class="w-full h-8 bg-white border border-slate-300 rounded cursor-pointer">
+              </div>
+            </div>
+            <div id="wcag-preview" class="p-4 rounded-lg text-center font-bold text-sm shadow border border-slate-200" style="background-color: #1e3a8a; color: #ffffff;">
+              Texto de Muestra Accesible (Colegio Ekirayá)
+            </div>
+            <div id="wcag-status" class="text-xs font-bold text-center text-blue-900 bg-blue-50 py-1.5 rounded border border-blue-200">
+              Vista previa activa: Verifica que exista alto contraste entre figura y fondo
+            </div>
+          </div>
+        `;
+      } else {
+        container.innerHTML = `
+          <div class="text-center space-y-2">
+            <div class="w-12 h-12 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center mx-auto text-xl border border-amber-300">
+              <i class="fa-solid fa-sliders"></i>
+            </div>
+            <p class="text-xs text-slate-800 font-bold">Laboratorio de prueba teórica activo para la lección actual.</p>
+            <p class="text-[11px] text-slate-500">Ejecuta las instrucciones prácticas en la pestaña externa con Photopea, Penpot o Canva.</p>
+          </div>
+        `;
+      }
+    }
+
+    function updateZoomSim(val) {
+      document.getElementById('zoom-val').innerText = `${val}%`;
+      const blurVal = (val - 100) / 150;
+      document.getElementById('bmp-box').style.filter = `blur(${blurVal}px)`;
+    }
+
+    function updateWCAG() {
+      const fg = document.getElementById('fg-color').value;
+      const bg = document.getElementById('bg-color').value;
+      const prev = document.getElementById('wcag-preview');
+      prev.style.color = fg;
+      prev.style.backgroundColor = bg;
+    }
+
+    function adjustFontSize(delta) {
+      const current = parseFloat(window.getComputedStyle(document.body).fontSize);
+      document.body.style.fontSize = (current + delta) + 'px';
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,87 @@
+{
+  "entities": {
+    "StudentNotebook": {
+      "title": "StudentNotebook",
+      "description": "Progreso del cuaderno virtual de un estudiante, incluyendo sesiones completadas, checklist, ejercicios interactivos, resultados de quiz, bitácora de evidencias, validaciones docentes y preferencias.",
+      "type": "object",
+      "properties": {
+        "studentUid": {
+          "type": "string",
+          "description": "UID de Firebase Auth del estudiante propietario del cuaderno.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "studentName": {
+          "type": "string",
+          "description": "Nombre del estudiante para su dossier y perfil.",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "brandName": {
+          "type": "string",
+          "description": "Nombre del proyecto de marca personal del estudiante.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "completedSessions": {
+          "type": "array",
+          "description": "IDs numéricos de las sesiones completadas (1 a 8)."
+        },
+        "completedChecklist": {
+          "type": "array",
+          "description": "IDs de los ítems del plan de trabajo completados."
+        },
+        "completedExercises": {
+          "type": "array",
+          "description": "IDs de los bloques de ejercicios interactivos completados."
+        },
+        "quizResults": {
+          "type": "object",
+          "description": "Mapa de resultados de quiz por ID de sesión ('1' a '8')."
+        },
+        "evidences": {
+          "type": "object",
+          "description": "Mapa de notas y enlaces de evidencias por ID de sesión ('1' a '8')."
+        },
+        "validatedCheckpoints": {
+          "type": "array",
+          "description": "Códigos de puntos de control validados por el docente (CP-1, CP-2, CP-3)."
+        },
+        "preferences": {
+          "type": "object",
+          "description": "Preferencias de accesibilidad y voz latina del estudiante."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Fecha de creación inicial del cuaderno en la nube."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Fecha de la última sincronización en la nube."
+        }
+      },
+      "required": [
+        "studentUid",
+        "studentName",
+        "brandName",
+        "completedSessions",
+        "completedChecklist",
+        "evidences",
+        "validatedCheckpoints",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/notebooks/{userId}": {
+      "schema": {
+        "$ref": "#/entities/StudentNotebook"
+      },
+      "description": "Documento privado del cuaderno de cada estudiante, indexado por su UID de Firebase Auth."
+    }
+  }
+}

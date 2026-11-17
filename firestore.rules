@@ -1,0 +1,209 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // =========================================================================
+    // GLOBAL SAFETY NET (Default Deny)
+    // =========================================================================
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // =========================================================================
+    // REUSABLE HARDENED HELPERS
+    // =========================================================================
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    // =========================================================================
+    // VALIDATION BLUEPRINTS
+    // =========================================================================
+    function isValidEvidenceEntry(evidences, key) {
+      return !(key in evidences) || (evidences[key] is string && evidences[key].size() <= 3000);
+    }
+
+    function isValidEvidencesMap(evidences) {
+      return evidences is map
+        && evidences.size() <= 8
+        && evidences.keys().hasOnly(['1', '2', '3', '4', '5', '6', '7', '8'])
+        && isValidEvidenceEntry(evidences, '1')
+        && isValidEvidenceEntry(evidences, '2')
+        && isValidEvidenceEntry(evidences, '3')
+        && isValidEvidenceEntry(evidences, '4')
+        && isValidEvidenceEntry(evidences, '5')
+        && isValidEvidenceEntry(evidences, '6')
+        && isValidEvidenceEntry(evidences, '7')
+        && isValidEvidenceEntry(evidences, '8');
+    }
+
+    function isValidQuizRecord(rec) {
+      return rec is map
+        && rec.keys().hasAll(['score', 'answers', 'passed'])
+        && rec.keys().hasOnly(['score', 'answers', 'passed'])
+        && rec.score is number && rec.score >= 0 && rec.score <= 100
+        && rec.passed is bool
+        && rec.answers is list
+        && rec.answers.size() <= 10
+        && (rec.answers.size() == 0 || rec.answers[0] is number);
+    }
+
+    function isValidQuizEntry(quizResults, key) {
+      return !(key in quizResults) || isValidQuizRecord(quizResults[key]);
+    }
+
+    function isValidQuizResultsMap(quizResults) {
+      return quizResults is map
+        && quizResults.size() <= 8
+        && quizResults.keys().hasOnly(['1', '2', '3', '4', '5', '6', '7', '8'])
+        && isValidQuizEntry(quizResults, '1')
+        && isValidQuizEntry(quizResults, '2')
+        && isValidQuizEntry(quizResults, '3')
+        && isValidQuizEntry(quizResults, '4')
+        && isValidQuizEntry(quizResults, '5')
+        && isValidQuizEntry(quizResults, '6')
+        && isValidQuizEntry(quizResults, '7')
+        && isValidQuizEntry(quizResults, '8');
+    }
+
+    // Bitácora persistida como JSON validado: entradas fechadas por sesión.
+    function isValidBitacoraJson(value) {
+      return !('bitacoraJson' in value)
+        || (value.bitacoraJson is string && value.bitacoraJson.size() <= 60000);
+    }
+
+    function isValidPreferences(prefs) {
+      return prefs is map
+        && prefs.keys().hasOnly([
+          'fontSizeLevel',
+          'ttsEngine',
+          'voiceTone',
+          'speechSpeed',
+          'speechPitch',
+          'voiceName',
+          'autoRead'
+        ])
+        && (!('fontSizeLevel' in prefs) || (prefs.fontSizeLevel is number && prefs.fontSizeLevel >= -1 && prefs.fontSizeLevel <= 2))
+        && (!('ttsEngine' in prefs) || (prefs.ttsEngine is string && prefs.ttsEngine in ['gemini', 'browser']))
+        && (!('voiceTone' in prefs) || (prefs.voiceTone is string && prefs.voiceTone in ['warm_educator', 'enthusiastic', 'calm']))
+        && (!('speechSpeed' in prefs) || (prefs.speechSpeed is number && prefs.speechSpeed >= 0.5 && prefs.speechSpeed <= 2.0))
+        && (!('speechPitch' in prefs) || (prefs.speechPitch is number && prefs.speechPitch >= 0.5 && prefs.speechPitch <= 2.0))
+        && (!('voiceName' in prefs) || (prefs.voiceName is string && prefs.voiceName.size() <= 120))
+        && (!('autoRead' in prefs) || (prefs.autoRead is bool));
+    }
+
+    function isValidNotebook(data) {
+      return data.keys().hasAll([
+          'studentUid',
+          'studentName',
+          'brandName',
+          'completedSessions',
+          'completedChecklist',
+          'evidences',
+          'validatedCheckpoints',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'studentUid',
+          'studentName',
+          'brandName',
+          'completedSessions',
+          'completedChecklist',
+          'completedExercises',
+          'quizResults',
+          'evidences',
+          'validatedCheckpoints',
+          'bitacoraJson',
+          'preferences',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.studentUid is string
+        && isValidId(data.studentUid)
+        && data.studentUid == request.auth.uid
+        && data.studentName is string
+        && data.studentName.size() >= 1
+        && data.studentName.size() <= 100
+        && data.brandName is string
+        && data.brandName.size() >= 1
+        && data.brandName.size() <= 120
+        && data.completedSessions is list
+        && data.completedSessions.size() <= 8
+        && (data.completedSessions.size() == 0 || data.completedSessions[0] is number)
+        && data.completedChecklist is list
+        && data.completedChecklist.size() <= 50
+        && (data.completedChecklist.size() == 0 || data.completedChecklist[0] is string)
+        && (!('completedExercises' in data) || (
+          data.completedExercises is list
+          && data.completedExercises.size() <= 40
+          && (data.completedExercises.size() == 0 || data.completedExercises[0] is string)
+        ))
+        && (!('quizResults' in data) || isValidQuizResultsMap(data.quizResults))
+        && data.validatedCheckpoints is list
+        && data.validatedCheckpoints.size() <= 10
+        && (data.validatedCheckpoints.size() == 0 || data.validatedCheckpoints[0] is string)
+        && isValidEvidencesMap(data.evidences)
+        && isValidBitacoraJson(data)
+        && (!('preferences' in data) || isValidPreferences(data.preferences))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // =========================================================================
+    // STUDENT NOTEBOOKS COLLECTION (/notebooks/{userId})
+    // =========================================================================
+    match /notebooks/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId)
+        && isValidId(userId)
+        && isValidNotebook(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isOwner(userId)
+        && isValidId(userId)
+        && isValidNotebook(incoming())
+        && incoming().studentUid == existing().studentUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'studentName',
+          'brandName',
+          'completedSessions',
+          'completedChecklist',
+          'completedExercises',
+          'quizResults',
+          'evidences',
+          'validatedCheckpoints',
+          'bitacoraJson',
+          'preferences',
+          'updatedAt'
+        ]);
+
+      allow delete: if false;
+    }
+  }
+}
