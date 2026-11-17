@@ -1,17 +1,24 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import {
+  AlertCircle,
+  ArrowLeft,
   BookOpen,
+  CheckCircle2,
+  ChevronRight,
+  ClipboardCheck,
+  Clock3,
   Compass,
   FlaskConical,
-  ClipboardCheck,
-  NotebookPen,
-  Menu,
-  X,
-  AlertCircle,
   Loader2,
-  CheckCircle2,
-  Clock3,
+  NotebookPen,
+  Pause,
+  Play,
   Puzzle,
+  RotateCcw,
+  Sparkles,
+  Square,
+  Volume2,
+  X,
 } from 'lucide-react';
 import { onAuthStateChanged, signInWithPopup, getRedirectResult, signOut, type User } from 'firebase/auth';
 import { auth, googleProvider } from './firebase';
@@ -41,8 +48,15 @@ import {
   createDefaultTeacherEvaluations,
   mergeTeacherEvaluations,
 } from './utils/teacherTracking';
-import { Header, type SyncStatus } from './components/Header';
-import { Sidebar } from './components/Sidebar';
+import type { SyncStatus } from './components/Header';
+import type { StudentTab } from './components/MobileNav';
+import type { AppView, ThemeMode } from './appView';
+import { AppHeader } from './components/AppHeader';
+import { DuaToolbar } from './components/DuaToolbar';
+import { AppBottomNav } from './components/AppBottomNav';
+import { MissionRibbon } from './components/MissionRibbon';
+import { OverviewView } from './components/OverviewView';
+import { ProgressView } from './components/ProgressView';
 import { LoginScreen } from './components/LoginScreen';
 import { TheoryTab } from './components/TheoryTab';
 import { ExercisesTab } from './components/ExercisesTab';
@@ -50,7 +64,6 @@ import { VisualGuideTab } from './components/VisualGuideTab';
 import { SimulatorTab } from './components/SimulatorTab';
 import { QuizTab } from './components/QuizTab';
 import { BitacoraTab } from './components/BitacoraTab';
-import { MobileNav, type StudentTab } from './components/MobileNav';
 import { PlanModal } from './components/PlanModal';
 import { HelpDialog } from './components/HelpDialog';
 import { AudioSettingsModal } from './components/AudioSettingsModal';
@@ -66,6 +79,15 @@ const TABS: Array<{ id: StudentTab; label: string; icon: React.ComponentType<{ c
   { id: 'bitacora', label: 'Bitácora', icon: NotebookPen },
 ];
 
+/** Nombres amables de los 5 pasos, pensados para estudiantes de 12 a 15 años. */
+const STEP_LABELS = [
+  'Aprende las ideas',
+  'Sigue la guía',
+  'Practica',
+  'Comprueba con el quiz',
+  'Guarda tu trabajo',
+];
+
 const readJson = <T,>(key: string, fallback: T): T => {
   try {
     const raw = localStorage.getItem(key);
@@ -76,17 +98,24 @@ const readJson = <T,>(key: string, fallback: T): T => {
 };
 
 export default function App() {
+  const [appView, setAppView] = useState<AppView>('overview');
   const [currentSession, setCurrentSession] = useState<SessionData>(curriculumData[0].sessions[0]);
   const [activeTab, setActiveTab] = useState<StudentTab>('aprender');
   const [learnSubTab, setLearnSubTab] = useState<'teoria' | 'ejercicios'>('teoria');
   const [activeSlideIdx, setActiveSlideIdx] = useState<number>(0);
-  const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState<boolean>(false);
+  const [elapsedSeconds, setElapsedSeconds] = useState<number>(0);
+  const [timerRunning, setTimerRunning] = useState<boolean>(false);
 
   const [fontSizeLevel, setFontSizeLevel] = useState<number>(() =>
     Number(localStorage.getItem('ekiraya_font_size') || 0)
   );
-  const [highContrast, setHighContrast] = useState<boolean>(
-    () => localStorage.getItem('ekiraya_high_contrast') === 'true'
+  const [themeMode, setThemeMode] = useState<ThemeMode>(() => {
+    const stored = localStorage.getItem('ekiraya_theme_mode') as ThemeMode | null;
+    if (stored === 'light' || stored === 'dark' || stored === 'high-contrast') return stored;
+    return localStorage.getItem('ekiraya_high_contrast') === 'true' ? 'high-contrast' : 'light';
+  });
+  const [relaxedSpacing, setRelaxedSpacing] = useState<boolean>(
+    () => localStorage.getItem('ekiraya_relaxed_spacing') === 'true'
   );
 
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
@@ -169,7 +198,6 @@ export default function App() {
   const [isAudioModalOpen, setIsAudioModalOpen] = useState(false);
   const [isPinModalOpen, setIsPinModalOpen] = useState(false);
   const [isDossierModalOpen, setIsDossierModalOpen] = useState(false);
-  const [isTeacherTrackingOpen, setIsTeacherTrackingOpen] = useState(false);
   const [dossierInitialView, setDossierInitialView] = useState<'dossier' | 'logros'>('dossier');
   const [isPlanModalOpen, setIsPlanModalOpen] = useState(false);
   const [isHelpOpen, setIsHelpOpen] = useState(false);
@@ -183,10 +211,26 @@ export default function App() {
 
   useEffect(() => localStorage.setItem('ekiraya_font_size', String(fontSizeLevel)), [fontSizeLevel]);
   useEffect(() => {
-    localStorage.setItem('ekiraya_high_contrast', String(highContrast));
-    document.body.classList.toggle('high-contrast', highContrast);
-    return () => document.body.classList.remove('high-contrast');
-  }, [highContrast]);
+    localStorage.setItem('ekiraya_theme_mode', themeMode);
+    const root = document.documentElement;
+    root.classList.remove('dark', 'high-contrast');
+    document.body.classList.remove('high-contrast');
+    if (themeMode === 'dark' || themeMode === 'high-contrast') root.classList.add('dark');
+    if (themeMode === 'high-contrast') {
+      root.classList.add('high-contrast');
+      document.body.classList.add('high-contrast');
+    }
+  }, [themeMode]);
+  useEffect(() => {
+    localStorage.setItem('ekiraya_relaxed_spacing', String(relaxedSpacing));
+    document.documentElement.classList.toggle('dua-spacing-relaxed', relaxedSpacing);
+  }, [relaxedSpacing]);
+  useEffect(() => {
+    const root = document.documentElement;
+    root.classList.remove('dua-font-large', 'dua-font-xlarge');
+    if (fontSizeLevel === 1) root.classList.add('dua-font-large');
+    if (fontSizeLevel === 2) root.classList.add('dua-font-xlarge');
+  }, [fontSizeLevel]);
   useEffect(() => localStorage.setItem('ekiraya_tts_engine', ttsEngine), [ttsEngine]);
   useEffect(() => localStorage.setItem('ekiraya_voice_tone', voiceTone), [voiceTone]);
   useEffect(() => localStorage.setItem('ekiraya_speech_speed', String(speechSpeed)), [speechSpeed]);
@@ -490,12 +534,48 @@ export default function App() {
     }
   };
 
+  useEffect(() => {
+    if (!timerRunning) return;
+    const interval = window.setInterval(() => setElapsedSeconds((seconds) => seconds + 1), 1000);
+    return () => window.clearInterval(interval);
+  }, [timerRunning]);
+
   const handleSelectSession = (session: SessionData) => {
     ttsService.stop();
     setCurrentSession(session);
     setActiveSlideIdx(0);
     setLearnSubTab('teoria');
-    setIsMobileSidebarOpen(false);
+    setActiveTab('aprender');
+    setElapsedSeconds(0);
+    setTimerRunning(false);
+  };
+
+  const handleOpenSession = (sessionId: number) => {
+    const session = allFlatSessions.find((item) => item.id === sessionId);
+    if (session) handleSelectSession(session);
+    setAppView('sessions');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleNavigate = (view: AppView) => {
+    if (view === 'sessions') {
+      handleOpenSession(currentSession.id);
+      return;
+    }
+    ttsService.stop();
+    setAppView(view);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleTestVoice = () => {
+    ttsService.speak({
+      text: 'Hola, soy tu voz guía. Vamos a aprender diseño gráfico y marca personal paso a paso.',
+      engine: ttsEngine,
+      voiceName,
+      tone: voiceTone,
+      speed: speechSpeed,
+      pitch: speechPitch,
+    });
   };
 
   const handleToggleChecklistItem = (itemId: string) => {
@@ -553,6 +633,24 @@ export default function App() {
     bitacora,
   });
 
+  const bitacoraCountBySession = allFlatSessions.reduce<Record<number, number>>((acc, session) => {
+    acc[session.id] = bitacora.filter((entry) => entry.sessionId === session.id).length;
+    return acc;
+  }, {});
+
+  const teacherFeedback = Object.values(teacherEvaluations)
+    .filter((evaluation) => evaluation.feedback.trim())
+    .sort((a, b) => (b.evaluatedAt || b.updatedAt).localeCompare(a.evaluatedAt || a.updatedAt))[0]?.feedback || '';
+
+  const currentChapter = curriculumData.find((chapter) =>
+    chapter.sessions.some((session) => session.id === currentSession.id)
+  );
+  const activePhaseIdx = Math.max(
+    0,
+    TABS.findIndex((tab) => tab.id === activeTab)
+  );
+  const clockText = `${String(Math.floor(elapsedSeconds / 60)).padStart(2, '0')}:${String(elapsedSeconds % 60).padStart(2, '0')}`;
+
   const openDossier = (view: 'dossier' | 'logros' = 'dossier') => {
     setDossierInitialView(view);
     setIsDossierModalOpen(true);
@@ -606,19 +704,18 @@ export default function App() {
   }
 
   return (
-    <div className={`min-h-screen bg-slate-50 text-slate-700 flex flex-col font-sans ${fontSizeStyle}`}>
-      <Header
-        fontSizeLevel={fontSizeLevel}
-        setFontSizeLevel={setFontSizeLevel}
+    <div className={`min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col font-sans ${fontSizeStyle}`}>
+      <AppHeader
+        appView={appView}
+        onNavigate={handleNavigate}
+        onOpenSession={handleOpenSession}
+        currentSessionId={currentSession.id}
+        completedCount={allFlatSessions.filter((session) => completedSessions.includes(session.id)).length}
+        totalSessions={allFlatSessions.length}
+        unlockedBadges={badgeSummary.unlockedCount}
+        totalBadges={badgeSummary.badges.length}
         isPlaying={isPlaying}
-        isLoading={isLoading}
         onToggleTTS={handleToggleTTS}
-        openAudioSettings={() => setIsAudioModalOpen(true)}
-        engine={ttsEngine}
-        completedSessionsCount={allFlatSessions.filter((s) => completedSessions.includes(s.id)).length}
-        totalSessionsCount={allFlatSessions.length}
-        highContrast={highContrast}
-        setHighContrast={setHighContrast}
         user={user}
         authLoading={authLoading}
         syncStatus={syncStatus}
@@ -628,252 +725,451 @@ export default function App() {
       />
 
       {syncNotice && (
-        <div className="bg-amber-50 border-b border-amber-200 px-4 py-1.5 flex-none">
-          <div className="max-w-7xl mx-auto flex items-center justify-between gap-2 text-[11px] text-amber-900">
+        <div className="no-print bg-amber-50 dark:bg-amber-950/40 border-b border-amber-200 dark:border-amber-900 flex-none">
+          <div className="w-full px-4 sm:px-6 lg:px-8 py-1.5 flex items-center justify-between gap-2 text-[11px] text-amber-900 dark:text-amber-200">
             <div className="flex items-center gap-1.5">
               <AlertCircle className="w-3.5 h-3.5 text-amber-600 shrink-0" />
               <span>{syncNotice}</span>
             </div>
-            <button onClick={() => setSyncNotice(null)} aria-label="Cerrar aviso" className="text-amber-600 hover:text-amber-800">
+            <button
+              type="button"
+              onClick={() => setSyncNotice(null)}
+              aria-label="Cerrar aviso"
+              className="min-h-[32px] text-amber-600 hover:text-amber-800 dark:text-amber-300"
+            >
               <X className="w-3.5 h-3.5" />
             </button>
           </div>
         </div>
       )}
 
-      <main className="max-w-7xl mx-auto w-full p-2.5 sm:p-4 pb-24 lg:pb-4 flex-1 grid grid-cols-1 lg:grid-cols-4 gap-3 lg:h-[calc(100vh-76px)] lg:min-h-0 lg:overflow-hidden">
-        <div className="hidden lg:block lg:col-span-1 h-full min-h-0 overflow-hidden">
-          <Sidebar
+      <DuaToolbar
+        fontSizeLevel={fontSizeLevel}
+        setFontSizeLevel={setFontSizeLevel}
+        themeMode={themeMode}
+        setThemeMode={setThemeMode}
+        relaxedSpacing={relaxedSpacing}
+        setRelaxedSpacing={setRelaxedSpacing}
+        isPlaying={isPlaying}
+        onToggleTTS={handleToggleTTS}
+        voiceName={voiceName}
+        setVoiceName={setVoiceName}
+        speechSpeed={speechSpeed}
+        setSpeechSpeed={setSpeechSpeed}
+        onTestVoice={handleTestVoice}
+        onOpenAudioSettings={() => setIsAudioModalOpen(true)}
+      />
+
+      <main className="flex-1 w-full px-4 sm:px-6 lg:px-8 py-6 pb-[calc(6rem+env(safe-area-inset-bottom))] lg:pb-8">
+        {appView === 'overview' && (
+          <OverviewView
             chapters={curriculumData}
+            sessions={allFlatSessions}
             currentSessionId={currentSession.id}
-            onSelectSession={handleSelectSession}
             completedSessions={completedSessions}
-            validatedCheckpoints={validatedCheckpoints}
-            unlockedBadgesCount={badgeSummary.unlockedCount}
-            totalBadgesCount={badgeSummary.badges.length}
-            onOpenLogros={() => openDossier('logros')}
-            onOpenBitacora={() => setActiveTab('bitacora')}
-            onOpenTeacherTracking={() => setIsTeacherTrackingOpen(true)}
+            completedChecklist={completedChecklist}
+            quizResults={quizResults}
+            totalProgressPct={totalProgressPct}
+            rankTitle={badgeSummary.rankTitle}
+            onOpenSession={handleOpenSession}
+            onNavigateProgress={() => handleNavigate('progress')}
           />
-        </div>
+        )}
 
-        <section className="lg:col-span-3 flex flex-col gap-3 min-h-0">
-          <div className="bg-white border-2 border-sky-200 rounded-2xl px-3.5 py-2.5 flex-none shadow-sm">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-              <div className="min-w-0">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-[10px] font-black uppercase tracking-wider text-sky-700">
-                    Sesión {currentSession.id} de {allFlatSessions.length} · {sessionPlan.totalMinutes} min
-                  </span>
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-50 text-sky-800 border border-sky-200 tabular-nums">
-                    {sessionChecklistDone}/{currentSession.checklist.length} fases
-                  </span>
-                </div>
-                <h2 className="text-sm sm:text-base font-black text-slate-900 truncate mt-0.5">
-                  {currentSession.title}
-                </h2>
-              </div>
-
-              <div className="flex items-center gap-2 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => setIsPlanModalOpen(true)}
-                  className="min-h-[40px] px-3 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold flex items-center gap-1.5"
-                >
-                  <Clock3 className="w-4 h-4" aria-hidden="true" />
-                  Ver plan 70m
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setIsMobileSidebarOpen(true)}
-                  className="lg:hidden min-h-[40px] px-3 rounded-xl border border-sky-200 bg-sky-50 text-sky-800 text-xs font-bold flex items-center gap-1.5"
-                >
-                  <Menu className="w-4 h-4" aria-hidden="true" />
-                  Cambiar sesión
-                </button>
-                <button
-                  type="button"
-                  onClick={() => openDossier('logros')}
-                  className="hidden sm:flex min-h-[40px] px-3 rounded-xl border border-sky-200 bg-white text-slate-800 text-xs font-bold items-center gap-1.5"
-                >
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600" aria-hidden="true" />
-                  {totalProgressPct}% del curso
-                </button>
-              </div>
-            </div>
-          </div>
-
-          <div className="hidden lg:flex gap-1.5 overflow-x-auto no-scrollbar flex-none">
-            {TABS.map(({ id, label, icon: Icon }) => {
-              const isActive = activeTab === id;
-              const isPassed = id === 'quiz' && sessionQuizPassed;
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  onClick={() => setActiveTab(id)}
-                  aria-current={isActive ? 'page' : undefined}
-                  className={`min-h-[44px] px-3.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition whitespace-nowrap ${
-                    isActive
-                      ? 'bg-sky-600 text-white shadow-sm'
-                      : isPassed
-                      ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
-                      : 'bg-white text-slate-600 border border-slate-200 hover:bg-sky-50'
-                  }`}
-                >
-                  <Icon className="w-4 h-4" aria-hidden="true" />
-                  <span>{label}</span>
-                  {id === 'aprender' && <span className="opacity-75 tabular-nums">{sessionExDoneCount}/3</span>}
-                  {id === 'quiz' && sessionQuizPassed && <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />}
-                  {id === 'bitacora' && <span className="opacity-75 tabular-nums">{bitacora.length}</span>}
-                </button>
-              );
-            })}
-          </div>
-
-          {activeTab === 'aprender' && (
-            <div className="flex gap-1.5 flex-none" role="tablist" aria-label="Dentro de Aprender">
-              {[
-                { id: 'teoria' as const, label: 'Teoría', icon: BookOpen },
-                { id: 'ejercicios' as const, label: `Ejercicios (${sessionExDoneCount}/3)`, icon: Puzzle },
-              ].map(({ id, label, icon: Icon }) => (
-                <button
-                  key={id}
-                  type="button"
-                  role="tab"
-                  aria-selected={learnSubTab === id}
-                  onClick={() => setLearnSubTab(id)}
-                  className={`min-h-[40px] px-3 rounded-xl text-xs font-bold flex items-center gap-1.5 border transition ${
-                    learnSubTab === id
-                      ? 'bg-sky-100 text-sky-800 border-sky-300'
-                      : 'bg-white text-slate-500 border-slate-200 hover:bg-slate-50'
-                  }`}
-                >
-                  <Icon className="w-3.5 h-3.5" aria-hidden="true" />
-                  {label}
-                </button>
-              ))}
-            </div>
-          )}
-
-          <div className="bg-white border-2 border-sky-200 rounded-2xl flex-1 min-h-0 overflow-hidden flex flex-col shadow-sm">
-            <div className="p-3 sm:p-5 flex-1 lg:overflow-y-auto">
-              {activeTab === 'aprender' &&
-                (learnSubTab === 'teoria' ? (
-                  <TheoryTab
-                    session={currentSession}
-                    activeSlideIdx={activeSlideIdx}
-                    setActiveSlideIdx={setActiveSlideIdx}
-                    onPlayCurrentSlide={handleToggleTTS}
-                    isPlaying={isPlaying}
-                    onQuizCompleted={handleQuizCompleted}
-                    onGoToExercises={() => setLearnSubTab('ejercicios')}
-                    onGoToQuiz={() => setActiveTab('quiz')}
-                  />
-                ) : (
-                  <ExercisesTab
-                    session={currentSession}
-                    completedExercises={completedExercises}
-                    onCompleteExerciseBlock={handleCompleteExerciseBlock}
-                    onGoToQuiz={() => setActiveTab('quiz')}
-                  />
-                ))}
-
-              {activeTab === 'guia' && (
-                <VisualGuideTab
-                  session={currentSession}
-                  onOpenDossier={() => openDossier('dossier')}
-                />
-              )}
-
-              {activeTab === 'laboratorio' && (
-                <SimulatorTab
-                  session={currentSession}
-                  onOpenDossierModal={() => openDossier('dossier')}
-                />
-              )}
-
-              {activeTab === 'quiz' && (
-                <QuizTab
-                  session={currentSession}
-                  studentName={studentName}
-                  brandName={brandName}
-                  savedResult={quizResults[currentSession.id]}
-                  onSaveQuizResult={handleSaveQuizResult}
-                />
-              )}
-
-              {activeTab === 'bitacora' && (
-                <BitacoraTab
-                  session={currentSession}
-                  sessions={allFlatSessions}
-                  entries={bitacora}
-                  onChangeEntries={setBitacora}
-                  availabilityLabel={bitacoraAvailability}
-                  syncLabel={bitacoraSync.label}
-                  syncTone={bitacoraSync.tone}
-                />
-              )}
-            </div>
-          </div>
-        </section>
-      </main>
-
-      <MobileNav activeTab={activeTab} onNavigate={setActiveTab} onHelp={() => setIsHelpOpen(true)} />
-
-      {isMobileSidebarOpen && (
-        <div
-          className="fixed inset-0 z-40 bg-slate-900/40 backdrop-blur-sm flex lg:hidden"
-          onClick={() => setIsMobileSidebarOpen(false)}
-        >
-          <div
-            className="bg-white w-[88%] max-w-sm h-full p-4 flex flex-col shadow-2xl"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <div className="flex justify-between items-center mb-3 pb-2 border-b border-sky-200">
-              <span className="font-bold text-xs uppercase text-slate-800">Elige tu sesión</span>
+        {appView === 'sessions' && (
+          <div className="space-y-6 scroll-mt-4">
+            <nav
+              aria-label="Ruta de navegación"
+              className="no-print flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400"
+            >
               <button
                 type="button"
-                onClick={() => setIsMobileSidebarOpen(false)}
-                aria-label="Cerrar menú"
-                className="min-h-[40px] min-w-[40px] rounded-lg text-slate-500 hover:bg-slate-100"
+                onClick={() => handleNavigate('overview')}
+                className="inline-flex items-center gap-1 font-bold text-sky-700 dark:text-sky-300 hover:underline"
               >
-                <X className="w-5 h-5" />
+                <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
+                Mapa de 8 Sesiones
+              </button>
+              <ChevronRight className="w-3 h-3" aria-hidden="true" />
+              <span>{currentChapter?.title || 'Capítulo'}</span>
+              <ChevronRight className="w-3 h-3" aria-hidden="true" />
+              <span className="font-semibold text-slate-700 dark:text-slate-200">
+                Sesión {currentSession.id} de {allFlatSessions.length}
+              </span>
+            </nav>
+
+            <MissionRibbon
+              sessions={allFlatSessions}
+              activeSessionId={currentSession.id}
+              completedSessions={completedSessions}
+              completedChecklist={completedChecklist}
+              quizResults={quizResults}
+              onSelect={handleOpenSession}
+            />
+
+            <section className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 dua-surface p-5 sm:p-6 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-[11px] font-bold uppercase tracking-widest text-sky-700 dark:text-sky-300">
+                  {currentChapter?.title || 'Capítulo'} · {sessionPlan.totalMinutes} min
+                </span>
+                {currentSession.checkpoint && (
+                  <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-sky-700 dark:text-sky-300 bg-sky-50 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800 px-2.5 py-1 rounded-full">
+                    <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
+                    Incluye {currentSession.checkpoint.code}
+                  </span>
+                )}
+              </div>
+
+              <div className="space-y-1.5">
+                <h2 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white">
+                  {currentSession.title}
+                </h2>
+                <p className="text-sm text-slate-600 dark:text-slate-300">
+                  <strong className="font-bold">Propósito:</strong> {currentSession.subtitle}
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-100 dark:border-slate-800">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <button
+                    type="button"
+                    onClick={handleToggleTTS}
+                    className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[40px] rounded-lg border border-sky-200 dark:border-sky-800 bg-sky-50 dark:bg-sky-950/40 text-sky-800 dark:text-sky-200 text-xs font-bold"
+                  >
+                    {isPlaying ? <Square className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
+                    {isPlaying ? 'Detener lectura' : 'Escuchar'}
+                  </button>
+                  <span className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 font-mono tabular-nums text-sm font-bold text-slate-800 dark:text-slate-100">
+                    <Clock3 className="w-4 h-4 text-sky-600" aria-hidden="true" />
+                    {clockText}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setTimerRunning((running) => !running)}
+                    aria-label={timerRunning ? 'Pausar temporizador' : 'Iniciar temporizador'}
+                    className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200"
+                  >
+                    {timerRunning ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setElapsedSeconds(0);
+                      setTimerRunning(false);
+                    }}
+                    aria-label="Reiniciar temporizador"
+                    className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200"
+                  >
+                    <RotateCcw className="w-4 h-4" />
+                  </button>
+                </div>
+
+                <div className="flex items-center gap-2 flex-wrap">
+                  <button
+                    type="button"
+                    onClick={() => setIsPlanModalOpen(true)}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold"
+                  >
+                    <Clock3 className="w-4 h-4" aria-hidden="true" />
+                    Ver plan 70m
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('bitacora')}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-800 dark:text-slate-100"
+                  >
+                    <NotebookPen className="w-4 h-4 text-sky-600" aria-hidden="true" />
+                    Bitácora ({bitacora.length})
+                  </button>
+                </div>
+              </div>
+            </section>
+
+            <section className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 dua-surface p-4 sm:p-5 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="space-y-0.5">
+                  <p className="text-xs font-bold text-slate-900 dark:text-white">
+                    Paso {activePhaseIdx + 1} de {TABS.length} · {sessionPlan.phases[activePhaseIdx]?.minutes || 0} min
+                  </p>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                    Ahora:{' '}
+                    <span className="font-bold text-sky-700 dark:text-sky-300">
+                      {STEP_LABELS[activePhaseIdx]}
+                    </span>
+                  </p>
+                </div>
+                <span className="text-[11px] font-bold tabular-nums text-slate-600 dark:text-slate-300">
+                  {sessionChecklistDone}/{currentSession.checklist.length} fases completadas
+                </span>
+              </div>
+
+              <div className="h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                <div
+                  className="h-full rounded-full bg-sky-600 transition-all"
+                  style={{
+                    width: `${Math.round((sessionChecklistDone / Math.max(1, currentSession.checklist.length)) * 100)}%`,
+                  }}
+                />
+              </div>
+
+              <div
+                className="no-scrollbar -mx-1 flex gap-2 overflow-x-auto px-1 pb-1 sm:grid sm:grid-cols-5 sm:overflow-visible"
+                role="tablist"
+                aria-label="Pasos de la sesión"
+              >
+                {TABS.map((tab, index) => {
+                  const Icon = tab.icon;
+                  const isActive = activeTab === tab.id;
+                  const phaseItem = currentSession.checklist[index];
+                  const isDone = phaseItem ? completedChecklist.includes(phaseItem.id) : false;
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={isActive}
+                      onClick={() => {
+                        setActiveTab(tab.id);
+                        if (tab.id === 'aprender') setLearnSubTab('teoria');
+                      }}
+                      className={`min-w-[150px] min-h-[76px] p-3 rounded-2xl border-2 text-left flex flex-col justify-between gap-1 cursor-pointer transition-colors ${
+                        isActive
+                          ? 'border-sky-600 bg-sky-600 text-white shadow-md shadow-sky-600/20'
+                          : isDone
+                          ? 'border-emerald-300 dark:border-emerald-700 bg-emerald-50/60 dark:bg-emerald-950/30 text-slate-900 dark:text-white'
+                          : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white hover:border-sky-400'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-1">
+                        <span
+                          className={`text-[10px] font-bold uppercase tracking-wide ${
+                            isActive ? 'text-sky-100' : 'text-slate-500 dark:text-slate-400'
+                          }`}
+                        >
+                          Paso {index + 1}
+                        </span>
+                        {isDone ? (
+                          <CheckCircle2
+                            className={`w-4 h-4 ${isActive ? 'text-white' : 'text-emerald-600'}`}
+                            aria-hidden="true"
+                          />
+                        ) : (
+                          <span
+                            className={`text-[10px] font-mono tabular-nums ${
+                              isActive ? 'text-sky-100' : 'text-slate-400'
+                            }`}
+                          >
+                            {sessionPlan.phases[index]?.minutes || 0}m
+                          </span>
+                        )}
+                      </div>
+                      <span className="text-xs font-bold leading-tight flex items-center gap-1.5">
+                        <Icon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                        {tab.label}
+                      </span>
+                      <span
+                        className={`text-[10px] leading-tight ${
+                          isActive ? 'text-sky-100' : 'text-slate-500 dark:text-slate-400'
+                        }`}
+                      >
+                        {STEP_LABELS[index]}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+
+            {activeTab === 'aprender' && (
+              <div className="flex gap-1.5 flex-none" role="tablist" aria-label="Dentro de Aprender">
+                {[
+                  { id: 'teoria' as const, label: 'Teoría', icon: BookOpen },
+                  { id: 'ejercicios' as const, label: `Ejercicios (${sessionExDoneCount}/3)`, icon: Puzzle },
+                ].map(({ id, label, icon: Icon }) => (
+                  <button
+                    key={id}
+                    type="button"
+                    role="tab"
+                    aria-selected={learnSubTab === id}
+                    onClick={() => setLearnSubTab(id)}
+                    className={`min-h-[40px] px-3 rounded-xl text-xs font-bold flex items-center gap-1.5 border transition ${
+                      learnSubTab === id
+                        ? 'bg-sky-100 dark:bg-sky-950/50 text-sky-800 dark:text-sky-200 border-sky-300 dark:border-sky-800'
+                        : 'bg-white dark:bg-slate-900 text-slate-500 dark:text-slate-400 border-slate-200 dark:border-slate-700'
+                    }`}
+                  >
+                    <Icon className="w-3.5 h-3.5" aria-hidden="true" />
+                    {label}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            <section className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 dua-surface overflow-hidden">
+              <div className="p-3 sm:p-5">
+                {activeTab === 'aprender' &&
+                  (learnSubTab === 'teoria' ? (
+                    <TheoryTab
+                      session={currentSession}
+                      activeSlideIdx={activeSlideIdx}
+                      setActiveSlideIdx={setActiveSlideIdx}
+                      onPlayCurrentSlide={handleToggleTTS}
+                      isPlaying={isPlaying}
+                      onQuizCompleted={handleQuizCompleted}
+                      onGoToExercises={() => setLearnSubTab('ejercicios')}
+                      onGoToQuiz={() => setActiveTab('quiz')}
+                    />
+                  ) : (
+                    <ExercisesTab
+                      session={currentSession}
+                      completedExercises={completedExercises}
+                      onCompleteExerciseBlock={handleCompleteExerciseBlock}
+                      onGoToQuiz={() => setActiveTab('quiz')}
+                    />
+                  ))}
+
+                {activeTab === 'guia' && (
+                  <VisualGuideTab
+                    session={currentSession}
+                    onOpenDossier={() => openDossier('dossier')}
+                  />
+                )}
+
+                {activeTab === 'laboratorio' && (
+                  <SimulatorTab
+                    session={currentSession}
+                    onOpenDossierModal={() => openDossier('dossier')}
+                  />
+                )}
+
+                {activeTab === 'quiz' && (
+                  <QuizTab
+                    session={currentSession}
+                    studentName={studentName}
+                    brandName={brandName}
+                    savedResult={quizResults[currentSession.id]}
+                    onSaveQuizResult={handleSaveQuizResult}
+                  />
+                )}
+
+                {activeTab === 'bitacora' && (
+                  <BitacoraTab
+                    session={currentSession}
+                    sessions={allFlatSessions}
+                    entries={bitacora}
+                    onChangeEntries={setBitacora}
+                    availabilityLabel={bitacoraAvailability}
+                    syncLabel={bitacoraSync.label}
+                    syncTone={bitacoraSync.tone}
+                  />
+                )}
+              </div>
+            </section>
+
+            <div className="no-print sticky bottom-[calc(5.25rem+env(safe-area-inset-bottom))] lg:bottom-4 z-20 rounded-2xl border-2 border-slate-200 dark:border-slate-700 bg-white/95 dark:bg-slate-900/95 backdrop-blur shadow-xl px-4 sm:px-6 py-3 sm:py-4 flex flex-wrap items-center justify-between gap-3">
+              <button
+                type="button"
+                disabled={activePhaseIdx === 0}
+                onClick={() => {
+                  const previous = TABS[activePhaseIdx - 1];
+                  if (previous) {
+                    setActiveTab(previous.id);
+                    if (previous.id === 'aprender') setLearnSubTab('teoria');
+                  }
+                }}
+                className="min-h-[40px] px-3 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 disabled:opacity-40"
+              >
+                Paso anterior
+              </button>
+
+              <span className="text-xs font-bold tabular-nums text-slate-600 dark:text-slate-300">
+                Sesión {currentSession.id}/{allFlatSessions.length} · Paso {activePhaseIdx + 1}/{TABS.length}
+              </span>
+
+              <button
+                type="button"
+                onClick={() => {
+                  if (activePhaseIdx < TABS.length - 1) {
+                    const next = TABS[activePhaseIdx + 1];
+                    setActiveTab(next.id);
+                    if (next.id === 'aprender') setLearnSubTab('teoria');
+                  } else {
+                    const nextSession = allFlatSessions.find(
+                      (item) => item.id === currentSession.id + 1
+                    );
+                    if (nextSession) handleOpenSession(nextSession.id);
+                    else openDossier('logros');
+                  }
+                }}
+                className="min-h-[40px] px-4 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold"
+              >
+                {activePhaseIdx < TABS.length - 1
+                  ? `Siguiente: ${TABS[activePhaseIdx + 1].label}`
+                  : currentSession.id < allFlatSessions.length
+                  ? `Continuar a Sesión ${currentSession.id + 1}`
+                  : 'Ver mis logros'}
               </button>
             </div>
-            <div className="flex-1 min-h-0 overflow-y-auto">
-              <Sidebar
-                chapters={curriculumData}
-                currentSessionId={currentSession.id}
-                onSelectSession={handleSelectSession}
-                completedSessions={completedSessions}
-                validatedCheckpoints={validatedCheckpoints}
-                unlockedBadgesCount={badgeSummary.unlockedCount}
-                totalBadgesCount={badgeSummary.badges.length}
-                onOpenLogros={() => {
-                  setIsMobileSidebarOpen(false);
-                  openDossier('logros');
-                }}
-                onOpenBitacora={() => {
-                  setIsMobileSidebarOpen(false);
-                  setActiveTab('bitacora');
-                }}
-                onOpenTeacherTracking={() => {
-                  setIsMobileSidebarOpen(false);
-                  setIsTeacherTrackingOpen(true);
-                }}
-              />
-            </div>
-            <button
-              type="button"
-              onClick={() => setIsMobileSidebarOpen(false)}
-              className="mt-3 min-h-[44px] rounded-xl bg-sky-600 text-white text-sm font-bold"
-            >
-              Volver al cuaderno
-            </button>
           </div>
+        )}
+
+        {appView === 'progress' && (
+          <ProgressView
+            chapters={curriculumData}
+            completedSessions={completedSessions}
+            completedChecklist={completedChecklist}
+            completedExercises={completedExercises}
+            quizResults={quizResults}
+            bitacoraCountBySession={bitacoraCountBySession}
+            validatedCheckpoints={validatedCheckpoints}
+            badges={badgeSummary.badges}
+            unlockedCount={badgeSummary.unlockedCount}
+            rankTitle={badgeSummary.rankTitle}
+            s8Status={badgeSummary.s8Status}
+            totalProgressPct={totalProgressPct}
+            studentName={studentName}
+            setStudentName={setStudentName}
+            brandName={brandName}
+            setBrandName={setBrandName}
+            teacherFeedback={teacherFeedback}
+            onOpenSession={handleOpenSession}
+            onOpenDossier={() => openDossier('dossier')}
+            onExportJson={handleExportAllDataJson}
+          />
+        )}
+
+        {appView === 'teacher' && (
+          <TeacherTrackingModal
+            embedded
+            isOpen
+            onClose={() => handleNavigate('overview')}
+            sessions={allFlatSessions}
+            evaluations={teacherEvaluations}
+            onChangeEvaluations={setTeacherEvaluations}
+            studentName={studentName}
+            completedChecklist={completedChecklist}
+            quizResults={quizResults}
+            bitacora={bitacora}
+            availabilityLabel={bitacoraAvailability}
+          />
+        )}
+      </main>
+
+      <footer className="no-print border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 sm:px-6 lg:px-8 py-4 text-xs text-slate-500 dark:text-slate-400">
+        <div className="w-full flex flex-wrap items-center justify-between gap-2">
+          <span>
+            Colegio Bilingüe Ekirayá · Tecnología e Innovación · CV-1.1 Diseño Gráfico & Marca Personal
+          </span>
+          <span>Ayudas DUA · Lectura en voz latina · Tu trabajo queda guardado</span>
         </div>
-      )}
+      </footer>
+
+      <AppBottomNav
+        activeView={appView}
+        onNavigate={handleNavigate}
+        onHelp={() => setIsHelpOpen(true)}
+        showTeacher={Boolean(user)}
+      />
 
       <AudioSettingsModal
         isOpen={isAudioModalOpen}
@@ -939,19 +1235,6 @@ export default function App() {
         setBrandName={setBrandName}
         initialView={dossierInitialView}
         onExportJson={handleExportAllDataJson}
-      />
-
-      <TeacherTrackingModal
-        isOpen={isTeacherTrackingOpen}
-        onClose={() => setIsTeacherTrackingOpen(false)}
-        sessions={allFlatSessions}
-        evaluations={teacherEvaluations}
-        onChangeEvaluations={setTeacherEvaluations}
-        studentName={studentName}
-        completedChecklist={completedChecklist}
-        quizResults={quizResults}
-        bitacora={bitacora}
-        availabilityLabel={bitacoraAvailability}
       />
     </div>
   );

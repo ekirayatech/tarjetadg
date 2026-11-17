@@ -36,6 +36,8 @@ interface TeacherTrackingModalProps {
   quizResults: Record<number, QuizResultRecord>;
   bitacora: BitacoraEntry[];
   availabilityLabel: string;
+  /** Cuando es true se muestra como vista de la app, sin overlay ni botón de cierre. */
+  embedded?: boolean;
 }
 
 const today = (): string => new Date().toISOString().slice(0, 10);
@@ -62,6 +64,7 @@ export const TeacherTrackingModal: React.FC<TeacherTrackingModalProps> = ({
   quizResults,
   bitacora,
   availabilityLabel,
+  embedded = false,
 }) => {
   const [unlocked, setUnlocked] = useState(false);
   const [pin, setPin] = useState('');
@@ -76,12 +79,13 @@ export const TeacherTrackingModal: React.FC<TeacherTrackingModalProps> = ({
       setError('');
       return;
     }
+    if (embedded) return;
     const handleKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', handleKey);
     return () => window.removeEventListener('keydown', handleKey);
-  }, [isOpen, onClose]);
+  }, [isOpen, onClose, embedded]);
 
   useEffect(() => {
     if (unlocked) pinRef.current?.focus();
@@ -147,15 +151,23 @@ export const TeacherTrackingModal: React.FC<TeacherTrackingModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-6 bg-slate-900/70 backdrop-blur-xs overflow-y-auto print:static print:inset-auto print:p-0 print:bg-white print:overflow-visible"
-      role="dialog"
-      aria-modal="true"
+      className={
+        embedded
+          ? ''
+          : 'fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-6 bg-slate-900/70 backdrop-blur-xs overflow-y-auto print:static print:inset-auto print:p-0 print:bg-white print:overflow-visible'
+      }
+      role={embedded ? undefined : 'dialog'}
+      aria-modal={embedded ? undefined : true}
       aria-label="Seguimiento del docente"
-      onClick={onClose}
+      onClick={embedded ? undefined : onClose}
     >
       <div
-        className="bg-white rounded-2xl shadow-2xl border border-sky-200 max-w-4xl w-full overflow-hidden flex flex-col my-auto max-h-[95vh] print:max-h-none print:max-w-none print:shadow-none print:border-0"
-        onClick={(event) => event.stopPropagation()}
+        className={
+          embedded
+            ? 'bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700 overflow-hidden w-full'
+            : 'bg-white rounded-2xl shadow-2xl border border-sky-200 max-w-4xl w-full overflow-hidden flex flex-col my-auto max-h-[95vh] print:max-h-none print:max-w-none print:shadow-none print:border-0'
+        }
+        onClick={embedded ? undefined : (event) => event.stopPropagation()}
       >
         <div className="px-4 sm:px-5 py-3 bg-sky-700 text-white flex items-center justify-between gap-3 border-b border-sky-800/40 flex-none">
           <div className="flex items-center gap-2.5 min-w-0">
@@ -169,18 +181,20 @@ export const TeacherTrackingModal: React.FC<TeacherTrackingModalProps> = ({
               </h3>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Cerrar seguimiento docente"
-            className="min-h-[40px] min-w-[40px] rounded-xl hover:bg-white/10 text-sky-100 flex items-center justify-center"
-          >
-            <X className="w-5 h-5" />
-          </button>
+          {!embedded && (
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Cerrar seguimiento docente"
+              className="min-h-[40px] min-w-[40px] rounded-xl hover:bg-white/10 text-sky-100 flex items-center justify-center"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          )}
         </div>
 
         {!unlocked ? (
-          <div className="p-6 sm:p-8 bg-sky-50/60 space-y-4">
+          <div className="p-6 sm:p-8 bg-sky-50/60 dark:bg-slate-800/50 space-y-4">
             <div className="mx-auto w-14 h-14 rounded-2xl bg-white border-2 border-sky-200 text-sky-700 flex items-center justify-center shadow-sm">
               <Lock className="w-7 h-7" aria-hidden="true" />
             </div>
@@ -241,7 +255,7 @@ export const TeacherTrackingModal: React.FC<TeacherTrackingModalProps> = ({
             </form>
           </div>
         ) : (
-          <div className="overflow-y-auto p-4 sm:p-5 space-y-4 bg-[#f8fafc]">
+          <div className="overflow-y-auto p-4 sm:p-5 space-y-4 bg-slate-50 dark:bg-slate-800/40">
             <div className="rounded-2xl border border-sky-200 bg-white p-4 shadow-sm space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
