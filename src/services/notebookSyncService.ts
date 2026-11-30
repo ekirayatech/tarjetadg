@@ -297,15 +297,33 @@ export function mergeNotebooks(local: NotebookPayload, cloud: NotebookPayload): 
     }
   }
 
-  // 5. Evaluaciones docentes: conservar fichas con status avanzado o más recientes
+  // 5. Evaluaciones docentes: conservar fichas con contenido real o estado avanzado
+  const hasEvalData = (ev: TeacherEvaluation) =>
+    ev.status !== 'pending' ||
+    ev.score > 0 ||
+    Boolean(ev.strengths?.trim()) ||
+    Boolean(ev.improvements?.trim()) ||
+    Boolean(ev.feedback?.trim()) ||
+    ev.reviewedChecklist ||
+    ev.reviewedQuiz ||
+    ev.reviewedBitacora;
+
   const teacherEvaluations: Record<number, TeacherEvaluation> = { ...(cloud.teacherEvaluations || {}) };
   for (const [keyStr, localEval] of Object.entries(local.teacherEvaluations || {})) {
     const sId = Number(keyStr);
     const cloudEval = teacherEvaluations[sId];
+    if (!cloudEval) {
+      if (hasEvalData(localEval)) {
+        teacherEvaluations[sId] = localEval;
+      }
+      continue;
+    }
+    const localHasData = hasEvalData(localEval);
+    const cloudHasData = hasEvalData(cloudEval);
     if (
-      !cloudEval ||
+      (localHasData && !cloudHasData) ||
       (localEval.status !== 'pending' && cloudEval.status === 'pending') ||
-      new Date(localEval.updatedAt).getTime() > new Date(cloudEval.updatedAt).getTime()
+      (localHasData && new Date(localEval.updatedAt).getTime() > new Date(cloudEval.updatedAt).getTime())
     ) {
       teacherEvaluations[sId] = localEval;
     }

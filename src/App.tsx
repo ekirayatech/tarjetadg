@@ -349,8 +349,17 @@ export default function App() {
           const merged = mergeNotebooks(latestPayloadRef.current, cloudData);
           const cleanMerged = sanitizeNotebookPayload(merged);
           const cleanJson = JSON.stringify(cleanMerged);
+          const mergedEvaluations = mergeTeacherEvaluations(
+            allFlatSessions,
+            cleanMerged.teacherEvaluations || {}
+          );
+          const stateAlignedClean = sanitizeNotebookPayload({
+            ...cleanMerged,
+            teacherEvaluations: mergedEvaluations,
+          });
+
           hasCloudDocRef.current = true;
-          lastCloudJsonRef.current = cleanJson;
+          lastCloudJsonRef.current = JSON.stringify(stateAlignedClean);
 
           setStudentName(cleanMerged.studentName);
           setBrandName(cleanMerged.brandName);
@@ -361,7 +370,7 @@ export default function App() {
           setEvidences(cleanMerged.evidences);
           setValidatedCheckpoints(cleanMerged.validatedCheckpoints);
           setBitacora(cleanMerged.bitacora);
-          setTeacherEvaluations(mergeTeacherEvaluations(allFlatSessions, cleanMerged.teacherEvaluations || {}));
+          setTeacherEvaluations(mergedEvaluations);
           setFontSizeLevel(cleanMerged.preferences.fontSizeLevel);
           setTtsEngine(cleanMerged.preferences.ttsEngine);
           setVoiceTone(cleanMerged.preferences.voiceTone);
