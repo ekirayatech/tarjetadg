@@ -29,6 +29,7 @@ import {
   sanitizeNotebookPayload,
   sanitizeBitacora,
   migrateEvidencesToBitacora,
+  mergeNotebooks,
   type NotebookPayload,
 } from './services/notebookSyncService';
 import { curriculumData, allFlatSessions } from './data/curriculumData';
@@ -311,7 +312,13 @@ export default function App() {
 
     const unsubscribe = subscribeToStudentNotebook(
       user.uid,
-      async (exists, cloudData) => {
+      async (exists, cloudData, hasPendingWrites) => {
+        if (hasPendingWrites) {
+          // La mutación local sigue en vuelo hacia Firestore; no pisar las teclas del estudiante
+          setSyncStatus('saving');
+          return;
+        }
+
         if (!exists) {
           const initial = { ...latestPayloadRef.current };
           if ((!initial.studentName || initial.studentName === 'Estudiante Ekirayá') && user.displayName) {
@@ -338,29 +345,41 @@ export default function App() {
         }
 
         if (cloudData) {
-          const clean = sanitizeNotebookPayload(cloudData);
-          const cleanJson = JSON.stringify(clean);
+          // Fusionar inteligentemente lo que tenía el alumno en este equipo con lo que hay en la nube
+          const merged = mergeNotebooks(latestPayloadRef.current, cloudData);
+          const cleanMerged = sanitizeNotebookPayload(merged);
+          const cleanJson = JSON.stringify(cleanMerged);
           hasCloudDocRef.current = true;
           lastCloudJsonRef.current = cleanJson;
 
-          setStudentName(clean.studentName);
-          setBrandName(clean.brandName);
-          setCompletedSessions(clean.completedSessions);
-          setCompletedChecklist(clean.completedChecklist);
-          setCompletedExercises(clean.completedExercises || []);
-          setQuizResults(clean.quizResults || {});
-          setEvidences(clean.evidences);
-          setValidatedCheckpoints(clean.validatedCheckpoints);
-          setBitacora(clean.bitacora);
-          setTeacherEvaluations(mergeTeacherEvaluations(allFlatSessions, clean.teacherEvaluations || {}));
-          setFontSizeLevel(clean.preferences.fontSizeLevel);
-          setTtsEngine(clean.preferences.ttsEngine);
-          setVoiceTone(clean.preferences.voiceTone);
-          setSpeechSpeed(clean.preferences.speechSpeed);
-          setSpeechPitch(clean.preferences.speechPitch);
-          setVoiceName(clean.preferences.voiceName);
-          setAutoRead(clean.preferences.autoRead);
+          setStudentName(cleanMerged.studentName);
+          setBrandName(cleanMerged.brandName);
+          setCompletedSessions(cleanMerged.completedSessions);
+          setCompletedChecklist(cleanMerged.completedChecklist);
+          setCompletedExercises(cleanMerged.completedExercises || []);
+          setQuizResults(cleanMerged.quizResults || {});
+          setEvidences(cleanMerged.evidences);
+          setValidatedCheckpoints(cleanMerged.validatedCheckpoints);
+          setBitacora(cleanMerged.bitacora);
+          setTeacherEvaluations(mergeTeacherEvaluations(allFlatSessions, cleanMerged.teacherEvaluations || {}));
+          setFontSizeLevel(cleanMerged.preferences.fontSizeLevel);
+          setTtsEngine(cleanMerged.preferences.ttsEngine);
+          setVoiceTone(cleanMerged.preferences.voiceTone);
+          setSpeechSpeed(cleanMerged.preferences.speechSpeed);
+          setSpeechPitch(cleanMerged.preferences.speechPitch);
+          setVoiceName(cleanMerged.preferences.voiceName);
+          setAutoRead(cleanMerged.preferences.autoRead);
           setSyncStatus('synced');
+
+          // Si el estado local tenía entradas o avances que la nube no tenía, subirlos de inmediato
+          const rawCloudJson = JSON.stringify(sanitizeNotebookPayload(cloudData));
+          if (cleanJson !== rawCloudJson) {
+            try {
+              await updateStudentNotebook(user.uid, cleanMerged);
+            } catch {
+              // Si falla el envío inmediato, el timer de debounce reintentará
+            }
+          }
         }
       },
       (error) => {
@@ -407,6 +426,35 @@ export default function App() {
     return () => {
       if (syncTimerRef.current) clearTimeout(syncTimerRef.current);
     };
+  }, [user, buildCurrentPayload]);
+
+  const handleForceSave = useCallback(async () => {
+    if (syncTimerRef.current) clearTimeout(syncTimerRef.current);
+    if (!user) {
+      setSyncStatus('local');
+      return;
+    }
+    const clean = sanitizeNotebookPayload(buildCurrentPayload());
+    setSyncStatus('saving');
+    try {
+      if (hasCloudDocRef.current) {
+        await updateStudentNotebook(user.uid, clean);
+      } else {
+        await createStudentNotebook(user.uid, clean);
+        hasCloudDocRef.current = true;
+      }
+      lastCloudJsonRef.current = JSON.stringify(clean);
+      setSyncStatus('synced');
+    } catch (err) {
+      setSyncStatus('error');
+      const msg = err instanceof Error ? err.message : '';
+      if (msg.includes('Quota exceeded')) {
+        setSyncNotice('Se alcanzó la cuota diaria gratuita de la nube. Tu avance local permanece guardado.');
+      } else {
+        setSyncNotice('No se pudo guardar en la nube en este momento. Tus cambios siguen guardados en este equipo.');
+      }
+      throw err;
+    }
   }, [user, buildCurrentPayload]);
 
   const handleGoogleSignIn = async () => {
@@ -1061,6 +1109,7 @@ export default function App() {
                     availabilityLabel={bitacoraAvailability}
                     syncLabel={bitacoraSync.label}
                     syncTone={bitacoraSync.tone}
+                    onSaveNow={handleForceSave}
                   />
                 )}
               </div>

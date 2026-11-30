@@ -12,11 +12,18 @@ import {
   AlertTriangle,
   Sparkles,
   Puzzle,
-  ClipboardCheck
+  ClipboardCheck,
+  Bookmark,
+  Keyboard,
+  Scale,
+  Compass,
+  ChevronDown,
+  ChevronUp
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { SessionData, SessionSlide } from '../types';
 import { sessionSupplements } from '../data/elearningContent';
+import { sessionGlossaryData } from '../data/theoryGlossary';
 import { InteractiveTheoryExample } from './InteractiveTheoryExample';
 import { ActivityInstructions } from './ActivityInstructions';
 
@@ -58,6 +65,8 @@ export const TheoryTab: React.FC<TheoryTabProps> = ({
   const [quizSubmitted, setQuizSubmitted] = useState<boolean>(() => loadQuickCheck(session.id) !== null);
   const [showExample, setShowExample] = useState<boolean>(true);
   const [showMistake, setShowMistake] = useState<boolean>(true);
+  const [showGlossary, setShowGlossary] = useState<boolean>(true);
+  const [glossaryTab, setGlossaryTab] = useState<'terms' | 'shortcuts' | 'rules' | 'reflection'>('terms');
 
   useEffect(() => {
     const saved = loadQuickCheck(session.id);
@@ -66,6 +75,7 @@ export const TheoryTab: React.FC<TheoryTabProps> = ({
   }, [session.id]);
 
   const supplement = sessionSupplements[session.id];
+  const sessionGlossary = sessionGlossaryData[session.id];
   const enrichedSlides: SessionSlide[] = [
     ...session.slides.map((s, idx) => ({
       ...s,
@@ -374,6 +384,213 @@ export const TheoryTab: React.FC<TheoryTabProps> = ({
           </div>
         )}
       </div>
+
+      {/* 3. FICHA TÉCNICA, GLOSARIO Y REGLAS DE ORO DE LA SESIÓN */}
+      {sessionGlossary && (
+        <div className="bg-white/90 border border-sky-100 rounded-2xl overflow-hidden shadow-xs transition-all">
+          {/* Card Header with Toggle */}
+          <div className="px-4 py-3 bg-gradient-to-r from-sky-50/80 via-white to-sky-50/50 border-b border-sky-100 flex items-center justify-between flex-wrap gap-2">
+            <div className="flex items-center gap-2">
+              <span className="p-1.5 bg-[#0284c7] text-white rounded-lg shadow-2xs">
+                <Bookmark className="w-4 h-4" />
+              </span>
+              <div>
+                <h4 className="text-xs sm:text-sm font-bold text-slate-800 leading-tight">
+                  Ficha Técnica & Glosario de Conceptos Clave
+                </h4>
+                <p className="text-[10px] text-slate-500">
+                  {sessionGlossary.toolName} · Sesión {session.id}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <span className="text-[10px] font-bold bg-sky-100/70 text-sky-800 px-2 py-0.5 rounded-md border border-sky-200">
+                {sessionGlossary.glossary.length} términos
+              </span>
+              <button
+                type="button"
+                onClick={() => setShowGlossary(prev => !prev)}
+                className="p-1 hover:bg-sky-100/60 rounded-lg text-slate-500 hover:text-slate-700 transition"
+                aria-label={showGlossary ? 'Colapsar ficha técnica' : 'Expandir ficha técnica'}
+              >
+                {showGlossary ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+              </button>
+            </div>
+          </div>
+
+          {showGlossary && (
+            <div className="p-4 sm:p-5 space-y-4">
+              {/* Core Formula Box */}
+              {sessionGlossary.coreFormula && (
+                <div className="bg-gradient-to-r from-slate-900 via-sky-950 to-slate-900 text-white rounded-xl p-3.5 sm:p-4 shadow-sm border border-slate-800">
+                  <div className="flex items-center justify-between mb-1.5 flex-wrap gap-1">
+                    <span className="text-[10px] font-mono tracking-wider uppercase text-sky-300 font-bold flex items-center gap-1.5">
+                      <Scale className="w-3.5 h-3.5 text-sky-400" />
+                      {sessionGlossary.coreFormula.title}
+                    </span>
+                    <span className="text-[9px] bg-sky-500/20 text-sky-200 px-2 py-0.5 rounded border border-sky-400/30">
+                      Regla de Oro
+                    </span>
+                  </div>
+                  <div className="bg-black/40 rounded-lg px-3 py-2 my-1.5 border border-white/10 font-mono text-xs sm:text-sm text-sky-200 tracking-wide overflow-x-auto">
+                    {sessionGlossary.coreFormula.formula}
+                  </div>
+                  <p className="text-[11px] text-slate-300 leading-relaxed">
+                    {sessionGlossary.coreFormula.explanation}
+                  </p>
+                </div>
+              )}
+
+              {/* Sub-Tabs Selector */}
+              <div className="flex items-center gap-1.5 border-b border-slate-100 pb-2 overflow-x-auto">
+                <button
+                  type="button"
+                  onClick={() => setGlossaryTab('terms')}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 shrink-0 ${
+                    glossaryTab === 'terms'
+                      ? 'bg-[#0284c7] text-white shadow-2xs'
+                      : 'bg-slate-50 text-slate-600 hover:bg-sky-50'
+                  }`}
+                >
+                  <Bookmark className="w-3.5 h-3.5" />
+                  <span>Glosario Técnico ({sessionGlossary.glossary.length})</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setGlossaryTab('shortcuts')}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 shrink-0 ${
+                    glossaryTab === 'shortcuts'
+                      ? 'bg-[#0284c7] text-white shadow-2xs'
+                      : 'bg-slate-50 text-slate-600 hover:bg-sky-50'
+                  }`}
+                >
+                  <Keyboard className="w-3.5 h-3.5" />
+                  <span>Atajos Clave ({sessionGlossary.shortcuts.length})</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setGlossaryTab('rules')}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 shrink-0 ${
+                    glossaryTab === 'rules'
+                      ? 'bg-[#0284c7] text-white shadow-2xs'
+                      : 'bg-slate-50 text-slate-600 hover:bg-sky-50'
+                  }`}
+                >
+                  <Sparkles className="w-3.5 h-3.5" />
+                  <span>Buenas Prácticas Pro</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setGlossaryTab('reflection')}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 shrink-0 ${
+                    glossaryTab === 'reflection'
+                      ? 'bg-[#0284c7] text-white shadow-2xs'
+                      : 'bg-slate-50 text-slate-600 hover:bg-sky-50'
+                  }`}
+                >
+                  <Compass className="w-3.5 h-3.5" />
+                  <span>Reflexión Metacognitiva</span>
+                </button>
+              </div>
+
+              {/* Sub-Tab 1: Terms */}
+              {glossaryTab === 'terms' && (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
+                  {sessionGlossary.glossary.map((item, idx) => (
+                    <div
+                      key={idx}
+                      className="bg-slate-50/80 hover:bg-sky-50/40 border border-slate-200/80 rounded-xl p-3 transition space-y-1.5"
+                    >
+                      <h5 className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                        <span className="w-1.5 h-1.5 rounded-full bg-[#0ea5e9]"></span>
+                        {item.term}
+                      </h5>
+                      <p className="text-[11px] text-slate-600 leading-relaxed">
+                        {item.definition}
+                      </p>
+                      {item.practicalTip && (
+                        <div className="pt-1 border-t border-slate-200/60 flex items-start gap-1 text-[10px] text-sky-800 font-medium">
+                          <span className="font-bold text-[#0284c7] shrink-0">Tip práctico:</span>
+                          <span>{item.practicalTip}</span>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {/* Sub-Tab 2: Shortcuts */}
+              {glossaryTab === 'shortcuts' && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 pt-1">
+                  {sessionGlossary.shortcuts.map((sc, idx) => (
+                    <div
+                      key={idx}
+                      className="bg-slate-50 border border-slate-200 rounded-xl p-2.5 flex items-center justify-between gap-2 shadow-2xs"
+                    >
+                      <div className="min-w-0">
+                        <span className="text-[11px] font-medium text-slate-700 block truncate">
+                          {sc.action}
+                        </span>
+                        <span className="text-[9px] text-slate-400 font-bold uppercase tracking-wider">
+                          {sc.app}
+                        </span>
+                      </div>
+                      <kbd className="px-2 py-1 bg-white border border-slate-300 rounded-md font-mono text-[10px] text-slate-800 font-bold shadow-2xs shrink-0">
+                        {sc.key}
+                      </kbd>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {/* Sub-Tab 3: Pro Rules */}
+              {glossaryTab === 'rules' && (
+                <div className="space-y-2 pt-1">
+                  {sessionGlossary.proTips.map((tip, idx) => (
+                    <div
+                      key={idx}
+                      className="p-3 bg-emerald-50/60 border border-emerald-200/80 rounded-xl flex items-start gap-2.5 text-xs text-emerald-950"
+                    >
+                      <Sparkles className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                      <div className="leading-relaxed">
+                        <span className="font-bold text-emerald-900">Regla #{idx + 1}: </span>
+                        <span>{tip}</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {/* Sub-Tab 4: Reflection */}
+              {glossaryTab === 'reflection' && (
+                <div className="space-y-2.5 pt-1">
+                  <div className="p-3 bg-indigo-50/60 border border-indigo-200/80 rounded-xl space-y-2">
+                    <div className="flex items-center gap-1.5 text-xs font-bold text-indigo-900">
+                      <Compass className="w-4 h-4 text-indigo-600" />
+                      <span>Preguntas Orientadoras para tu Bitácora</span>
+                    </div>
+                    <p className="text-[11px] text-indigo-900/80 leading-relaxed">
+                      Utiliza estas preguntas para enriquecer tus reflexiones y respuestas técnicas en la pestaña de Bitácora:
+                    </p>
+                    <ul className="space-y-1.5 pl-1">
+                      {sessionGlossary.reflectionQuestions.map((q, idx) => (
+                        <li key={idx} className="flex items-start gap-2 text-xs text-indigo-950 font-medium leading-relaxed">
+                          <span className="w-1.5 h-1.5 rounded-full bg-indigo-500 mt-1.5 shrink-0"></span>
+                          <span>{q}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 };

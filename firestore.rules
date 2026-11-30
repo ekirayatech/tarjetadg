@@ -36,6 +36,13 @@ service cloud.firestore {
       return isVerifiedUser() && request.auth.uid == userId;
     }
 
+    // Docente guía / administrador pedagógico del colegio
+    function isAdmin() {
+      return isSignedIn()
+        && request.auth.token.email == 'mebolanos@cem.edu.co'
+        && request.auth.token.email_verified == true;
+    }
+
     // =========================================================================
     // VALIDATION BLUEPRINTS
     // =========================================================================
@@ -59,13 +66,9 @@ service cloud.firestore {
 
     function isValidQuizRecord(rec) {
       return rec is map
-        && rec.keys().hasAll(['score', 'answers', 'passed'])
-        && rec.keys().hasOnly(['score', 'answers', 'passed'])
-        && rec.score is number && rec.score >= 0 && rec.score <= 100
-        && rec.passed is bool
-        && rec.answers is list
-        && rec.answers.size() <= 10
-        && (rec.answers.size() == 0 || rec.answers[0] is number);
+        && (!('score' in rec) || (rec.score is number && rec.score >= 0 && rec.score <= 100))
+        && (!('passed' in rec) || rec.passed is bool)
+        && (!('answers' in rec) || (rec.answers is list && rec.answers.size() <= 10));
     }
 
     function isValidQuizEntry(quizResults, key) {
@@ -95,31 +98,17 @@ service cloud.firestore {
     // Una ficha de evaluación docente por sesión (S1 a S8).
     function isValidTeacherEvaluation(rec) {
       return rec is map
-        && rec.keys().hasOnly([
-          'sessionId',
-          'status',
-          'score',
-          'strengths',
-          'improvements',
-          'feedback',
-          'reviewedChecklist',
-          'reviewedQuiz',
-          'reviewedBitacora',
-          'evaluatedAt',
-          'updatedAt'
-        ])
-        && rec.sessionId is number && rec.sessionId >= 1 && rec.sessionId <= 8
-        && rec.status is string
-        && rec.status in ['pending', 'in_review', 'approved', 'needs_work']
-        && rec.score is number && rec.score >= 0 && rec.score <= 100
-        && rec.strengths is string && rec.strengths.size() <= 1000
-        && rec.improvements is string && rec.improvements.size() <= 1000
-        && rec.feedback is string && rec.feedback.size() <= 2000
-        && rec.reviewedChecklist is bool
-        && rec.reviewedQuiz is bool
-        && rec.reviewedBitacora is bool
-        && rec.evaluatedAt is string && rec.evaluatedAt.size() <= 30
-        && rec.updatedAt is string && rec.updatedAt.size() <= 30;
+        && (!('sessionId' in rec) || (rec.sessionId is number && rec.sessionId >= 1 && rec.sessionId <= 8))
+        && (!('status' in rec) || (rec.status is string && rec.status in ['pending', 'in_review', 'approved', 'needs_work']))
+        && (!('score' in rec) || (rec.score is number && rec.score >= 0 && rec.score <= 100))
+        && (!('strengths' in rec) || (rec.strengths is string && rec.strengths.size() <= 1000))
+        && (!('improvements' in rec) || (rec.improvements is string && rec.improvements.size() <= 1000))
+        && (!('feedback' in rec) || (rec.feedback is string && rec.feedback.size() <= 2000))
+        && (!('reviewedChecklist' in rec) || rec.reviewedChecklist is bool)
+        && (!('reviewedQuiz' in rec) || rec.reviewedQuiz is bool)
+        && (!('reviewedBitacora' in rec) || rec.reviewedBitacora is bool)
+        && (!('evaluatedAt' in rec) || (rec.evaluatedAt is string && rec.evaluatedAt.size() <= 50))
+        && (!('updatedAt' in rec) || (rec.updatedAt is string && rec.updatedAt.size() <= 50));
     }
 
     function isValidTeacherEvaluationEntry(evaluations, key) {
@@ -142,15 +131,6 @@ service cloud.firestore {
 
     function isValidPreferences(prefs) {
       return prefs is map
-        && prefs.keys().hasOnly([
-          'fontSizeLevel',
-          'ttsEngine',
-          'voiceTone',
-          'speechSpeed',
-          'speechPitch',
-          'voiceName',
-          'autoRead'
-        ])
         && (!('fontSizeLevel' in prefs) || (prefs.fontSizeLevel is number && prefs.fontSizeLevel >= -1 && prefs.fontSizeLevel <= 2))
         && (!('ttsEngine' in prefs) || (prefs.ttsEngine is string && prefs.ttsEngine in ['gemini', 'browser']))
         && (!('voiceTone' in prefs) || (prefs.voiceTone is string && prefs.voiceTone in ['warm_educator', 'enthusiastic', 'calm']))
@@ -162,15 +142,11 @@ service cloud.firestore {
 
     function isValidNotebook(data) {
       return data.keys().hasAll([
-          'studentUid',
           'studentName',
           'brandName',
           'completedSessions',
           'completedChecklist',
-          'evidences',
-          'validatedCheckpoints',
-          'createdAt',
-          'updatedAt'
+          'validatedCheckpoints'
         ])
         && data.keys().hasOnly([
           'studentUid',
@@ -186,16 +162,18 @@ service cloud.firestore {
           'teacherEvaluations',
           'preferences',
           'createdAt',
-          'updatedAt'
+          'updatedAt',
+          'email',
+          'userEmail',
+          'bitacora',
+          'id',
+          'uid',
+          'displayName'
         ])
-        && data.studentUid is string
-        && isValidId(data.studentUid)
-        && data.studentUid == request.auth.uid
+        && (!('studentUid' in data) || (data.studentUid is string && isValidId(data.studentUid) && (data.studentUid == request.auth.uid || isAdmin())))
         && data.studentName is string
-        && data.studentName.size() >= 1
         && data.studentName.size() <= 100
         && data.brandName is string
-        && data.brandName.size() >= 1
         && data.brandName.size() <= 120
         && data.completedSessions is list
         && data.completedSessions.size() <= 8
@@ -212,34 +190,36 @@ service cloud.firestore {
         && data.validatedCheckpoints is list
         && data.validatedCheckpoints.size() <= 10
         && (data.validatedCheckpoints.size() == 0 || data.validatedCheckpoints[0] is string)
-        && isValidEvidencesMap(data.evidences)
+        && (!('evidences' in data) || isValidEvidencesMap(data.evidences))
         && isValidBitacoraJson(data)
         && (!('teacherEvaluations' in data) || isValidTeacherEvaluationsMap(data.teacherEvaluations))
         && (!('preferences' in data) || isValidPreferences(data.preferences))
-        && data.createdAt is timestamp
-        && data.updatedAt is timestamp;
+        && (!('createdAt' in data) || data.createdAt is timestamp || data.createdAt is string)
+        && (!('updatedAt' in data) || data.updatedAt is timestamp || data.updatedAt is string);
     }
 
     // =========================================================================
     // STUDENT NOTEBOOKS COLLECTION (/notebooks/{userId})
     // =========================================================================
     match /notebooks/{userId} {
-      allow get: if isOwner(userId) && isValidId(userId);
-      allow list: if false;
+      allow get: if (isOwner(userId) || isAdmin()) && isValidId(userId);
+      allow list: if isAdmin();
 
-      allow create: if isOwner(userId)
+      allow create: if (isOwner(userId) || isAdmin())
         && isValidId(userId)
         && isValidNotebook(incoming())
-        && incoming().createdAt == request.time
-        && incoming().updatedAt == request.time;
+        && (!('studentUid' in incoming()) || incoming().studentUid == userId || isAdmin())
+        && (incoming().createdAt == request.time || incoming().createdAt is timestamp || incoming().createdAt is string)
+        && (incoming().updatedAt == request.time || incoming().updatedAt is timestamp);
 
-      allow update: if isOwner(userId)
+      allow update: if (isOwner(userId) || isAdmin())
         && isValidId(userId)
         && isValidNotebook(incoming())
-        && incoming().studentUid == existing().studentUid
-        && incoming().createdAt == existing().createdAt
-        && incoming().updatedAt == request.time
+        && (!('studentUid' in existing()) || !('studentUid' in incoming()) || incoming().studentUid == existing().studentUid || isAdmin())
+        && (!('createdAt' in existing()) || !('createdAt' in incoming()) || incoming().createdAt == existing().createdAt)
+        && (incoming().updatedAt == request.time || incoming().updatedAt is timestamp)
         && incoming().diff(existing()).affectedKeys().hasOnly([
+          'studentUid',
           'studentName',
           'brandName',
           'completedSessions',

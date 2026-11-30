@@ -44,6 +44,18 @@ const VALID_SESSION_KEYS = ['1', '2', '3', '4', '5', '6', '7', '8'];
 const MAX_BITACORA_ENTRIES = 60;
 const MAX_BITACORA_JSON = 60000;
 
+/** Limpia texto general recortando espacios en los extremos (usado para IDs, nombres y fechas). */
+const cleanText = (value: unknown, max: number): string =>
+  typeof value === 'string' ? value.trim().slice(0, max) : '';
+
+/**
+ * Limpia textos de redacción y reflexiones de los estudiantes.
+ * IMPORTANTE: NO hace .trim() en los extremos para no eliminar espacios ni saltos de línea
+ * mientras el estudiante está escribiendo activamente.
+ */
+const cleanContentText = (value: unknown, max: number): string =>
+  typeof value === 'string' ? value.slice(0, max) : '';
+
 export function sanitizeEvidences(evidences: Record<number, string>): Record<string, string> {
   const sanitized: Record<string, string> = {};
   for (const key of VALID_SESSION_KEYS) {
@@ -54,6 +66,36 @@ export function sanitizeEvidences(evidences: Record<number, string>): Record<str
     }
   }
   return sanitized;
+}
+
+/**
+ * Mantiene sincronizado el mapa de evidencias con la bitácora de campo.
+ * Si el estudiante escribió en la bitácora de una sesión, su escrito o enlace se refleja
+ * en el campo de evidencias para garantizar redundancia y compatibilidad con el dossier.
+ */
+export function syncEvidencesWithBitacora(
+  evidences: Record<number, string>,
+  bitacora: BitacoraEntry[]
+): Record<string, string> {
+  const result: Record<string, string> = { ...sanitizeEvidences(evidences) };
+  for (const key of VALID_SESSION_KEYS) {
+    const sId = Number(key);
+    if (!result[key] || !result[key].trim()) {
+      const sessionEntries = bitacora.filter(
+        (e) => e.sessionId === sId && (e.whatIDid?.trim() || e.link?.trim())
+      );
+      if (sessionEntries.length > 0) {
+        const latest = sessionEntries[0];
+        const parts = [latest.whatIDid, latest.link ? `Enlace: ${latest.link}` : ''].filter(
+          Boolean
+        );
+        if (parts.length > 0) {
+          result[key] = parts.join(' | ').slice(0, 3000);
+        }
+      }
+    }
+  }
+  return result;
 }
 
 export function sanitizeQuizResults(
@@ -74,9 +116,6 @@ export function sanitizeQuizResults(
   }
   return sanitized;
 }
-
-const cleanText = (value: unknown, max: number): string =>
-  typeof value === 'string' ? value.trim().slice(0, max) : '';
 
 const VALID_TEACHER_STATUSES: TeacherEvaluationStatus[] = [
   'pending',
@@ -101,9 +140,9 @@ export function sanitizeTeacherEvaluations(
       sessionId: Number(key),
       status,
       score: Math.min(100, Math.max(0, Math.round(Number(rec.score) || 0))),
-      strengths: cleanText(rec.strengths, 1000),
-      improvements: cleanText(rec.improvements, 1000),
-      feedback: cleanText(rec.feedback, 2000),
+      strengths: cleanContentText(rec.strengths, 1000),
+      improvements: cleanContentText(rec.improvements, 1000),
+      feedback: cleanContentText(rec.feedback, 2000),
       reviewedChecklist: Boolean(rec.reviewedChecklist),
       reviewedQuiz: Boolean(rec.reviewedQuiz),
       reviewedBitacora: Boolean(rec.reviewedBitacora),
@@ -114,7 +153,10 @@ export function sanitizeTeacherEvaluations(
   return sanitized;
 }
 
-/** Sanitiza entradas de bitácora y elimina duplicados por id. */
+/**
+ * Sanitiza entradas de bitácora y elimina duplicados por ID.
+ * Preserva espacios y párrafos que el estudiante escribe.
+ */
 export function sanitizeBitacora(entries: BitacoraEntry[]): BitacoraEntry[] {
   if (!Array.isArray(entries)) return [];
   const seen = new Set<string>();
@@ -133,10 +175,10 @@ export function sanitizeBitacora(entries: BitacoraEntry[]): BitacoraEntry[] {
       id,
       sessionId,
       date: cleanText(entry.date, 10) || new Date().toISOString().slice(0, 10),
-      whatIDid: cleanText(entry.whatIDid, 2000),
-      whatILearned: cleanText(entry.whatILearned, 2000),
-      difficulty: cleanText(entry.difficulty, 1000),
-      link: cleanText(entry.link, 500),
+      whatIDid: cleanContentText(entry.whatIDid, 2000),
+      whatILearned: cleanContentText(entry.whatILearned, 2000),
+      difficulty: cleanContentText(entry.difficulty, 1000),
+      link: cleanContentText(entry.link, 500),
       updatedAt: cleanText(entry.updatedAt, 30) || new Date().toISOString(),
     });
 
@@ -176,6 +218,110 @@ export function migrateEvidencesToBitacora(
 }
 
 /**
+ * Fusiona de forma inteligente los datos locales (por ejemplo hechos en modo invitado
+ * o sin conexión) con los datos descargados de la nube, para NUNCA perder escritos
+ * ni avances del estudiante.
+ */
+export function mergeNotebooks(local: NotebookPayload, cloud: NotebookPayload): NotebookPayload {
+  // 1. Bitácora: unir por id, prefiriendo la versión con updatedAt más reciente
+  const bitacoraMap = new Map<string, BitacoraEntry>();
+  for (const entry of cloud.bitacora || []) {
+    bitacoraMap.set(entry.id, entry);
+  }
+  for (const entry of local.bitacora || []) {
+    const existingCloud = bitacoraMap.get(entry.id);
+    if (!existingCloud) {
+      bitacoraMap.set(entry.id, entry);
+    } else {
+      const localTime = new Date(entry.updatedAt).getTime() || 0;
+      const cloudTime = new Date(existingCloud.updatedAt).getTime() || 0;
+      if (localTime >= cloudTime) {
+        bitacoraMap.set(entry.id, entry);
+      }
+    }
+  }
+  const mergedBitacora = sanitizeBitacora(Array.from(bitacoraMap.values()));
+
+  // 2. Sesiones, checklists, ejercicios, checkpoints: unión de conjuntos
+  const completedSessions = Array.from(
+    new Set([...(local.completedSessions || []), ...(cloud.completedSessions || [])])
+  ).filter((s) => s >= 1 && s <= 8);
+
+  const completedChecklist = Array.from(
+    new Set([...(local.completedChecklist || []), ...(cloud.completedChecklist || [])])
+  );
+
+  const completedExercises = Array.from(
+    new Set([...(local.completedExercises || []), ...(cloud.completedExercises || [])])
+  );
+
+  const validatedCheckpoints = Array.from(
+    new Set([...(local.validatedCheckpoints || []), ...(cloud.validatedCheckpoints || [])])
+  );
+
+  // 3. Quizzes: unir priorizando aprobados o puntaje más alto
+  const quizResults: Record<number, QuizResultRecord> = { ...(cloud.quizResults || {}) };
+  for (const [keyStr, localRec] of Object.entries(local.quizResults || {})) {
+    const sId = Number(keyStr);
+    const cloudRec = quizResults[sId];
+    if (!cloudRec || (localRec.passed && !cloudRec.passed) || localRec.score > cloudRec.score) {
+      quizResults[sId] = localRec;
+    }
+  }
+
+  // 4. Evidencias: unir
+  const evidences: Record<number, string> = { ...(cloud.evidences || {}) };
+  for (const [keyStr, localEv] of Object.entries(local.evidences || {})) {
+    const sId = Number(keyStr);
+    if (!evidences[sId] || (!evidences[sId].trim() && localEv.trim())) {
+      evidences[sId] = localEv;
+    }
+  }
+
+  // 5. Evaluaciones docentes: conservar fichas con status avanzado o más recientes
+  const teacherEvaluations: Record<number, TeacherEvaluation> = { ...(cloud.teacherEvaluations || {}) };
+  for (const [keyStr, localEval] of Object.entries(local.teacherEvaluations || {})) {
+    const sId = Number(keyStr);
+    const cloudEval = teacherEvaluations[sId];
+    if (
+      !cloudEval ||
+      (localEval.status !== 'pending' && cloudEval.status === 'pending') ||
+      new Date(localEval.updatedAt).getTime() > new Date(cloudEval.updatedAt).getTime()
+    ) {
+      teacherEvaluations[sId] = localEval;
+    }
+  }
+
+  // 6. Nombres del estudiante y marca personal
+  const studentName =
+    local.studentName && local.studentName !== 'Estudiante Ekirayá'
+      ? local.studentName
+      : cloud.studentName || 'Estudiante Ekirayá';
+
+  const brandName =
+    local.brandName && local.brandName !== 'Mi Marca Personal 2025'
+      ? local.brandName
+      : cloud.brandName || 'Mi Marca Personal 2025';
+
+  return {
+    studentName,
+    brandName,
+    completedSessions,
+    completedChecklist,
+    completedExercises,
+    quizResults,
+    evidences,
+    validatedCheckpoints,
+    bitacora: mergedBitacora,
+    teacherEvaluations,
+    preferences: {
+      ...cloud.preferences,
+      ...local.preferences,
+    },
+  };
+}
+
+/**
  * Serializa la bitácora sin cortar un JSON a medias: si se supera el límite,
  * descarta las entradas más antiguas y conserva las recientes.
  */
@@ -191,9 +337,12 @@ function serializeBitacora(entries: BitacoraEntry[]): string {
 
 /** Formato enviado a Firestore: la bitácora viaja como JSON validado por reglas. */
 function toFirestoreData(clean: ReturnType<typeof sanitizeNotebookPayload>) {
-  const { bitacora, ...rest } = clean;
+  const { bitacora, evidences, ...rest } = clean;
+  // Sincronizar evidencias con bitácora para que ningún escrito quede vacío
+  const syncedEvidences = syncEvidencesWithBitacora(evidences, bitacora);
   return {
     ...rest,
+    evidences: syncedEvidences,
     bitacoraJson: serializeBitacora(bitacora),
   };
 }
@@ -228,14 +377,14 @@ export function sanitizeNotebookPayload(payload: NotebookPayload) {
     new Set((payload.validatedCheckpoints || []).filter((c) => typeof c === 'string' && c.length > 0))
   ).slice(0, 10);
 
-  const cleanFont = Math.min(2, Math.max(-1, Math.round(payload.preferences.fontSizeLevel || 0)));
-  const cleanEngine: TTSEngine = payload.preferences.ttsEngine === 'browser' ? 'browser' : 'gemini';
+  const cleanFont = Math.min(2, Math.max(-1, Math.round(payload.preferences?.fontSizeLevel || 0)));
+  const cleanEngine: TTSEngine = payload.preferences?.ttsEngine === 'browser' ? 'browser' : 'gemini';
   const cleanTone: VoiceTone =
-    payload.preferences.voiceTone === 'enthusiastic' || payload.preferences.voiceTone === 'calm'
+    payload.preferences?.voiceTone === 'enthusiastic' || payload.preferences?.voiceTone === 'calm'
       ? payload.preferences.voiceTone
       : 'warm_educator';
-  const cleanSpeed = Math.min(2.0, Math.max(0.5, Number(payload.preferences.speechSpeed) || 1.0));
-  const cleanPitch = Math.min(2.0, Math.max(0.5, Number(payload.preferences.speechPitch) || 1.05));
+  const cleanSpeed = Math.min(2.0, Math.max(0.5, Number(payload.preferences?.speechSpeed) || 1.0));
+  const cleanPitch = Math.min(2.0, Math.max(0.5, Number(payload.preferences?.speechPitch) || 1.05));
 
   return {
     studentName: cleanName,
@@ -254,15 +403,15 @@ export function sanitizeNotebookPayload(payload: NotebookPayload) {
       voiceTone: cleanTone,
       speechSpeed: cleanSpeed,
       speechPitch: cleanPitch,
-      voiceName: cleanText(payload.preferences.voiceName, 120),
-      autoRead: Boolean(payload.preferences.autoRead),
+      voiceName: cleanText(payload.preferences?.voiceName, 120),
+      autoRead: Boolean(payload.preferences?.autoRead),
     },
   };
 }
 
 export function subscribeToStudentNotebook(
   uid: string,
-  onData: (exists: boolean, data: NotebookPayload | null) => void,
+  onData: (exists: boolean, data: NotebookPayload | null, hasPendingWrites: boolean) => void,
   onError: (err: unknown) => void
 ): Unsubscribe {
   const path = `notebooks/${uid}`;
@@ -271,8 +420,10 @@ export function subscribeToStudentNotebook(
   return onSnapshot(
     docRef,
     (snapshot) => {
+      const hasPendingWrites = snapshot.metadata.hasPendingWrites;
+
       if (!snapshot.exists()) {
-        onData(false, null);
+        onData(false, null, hasPendingWrites);
         return;
       }
 
@@ -338,7 +489,7 @@ export function subscribeToStudentNotebook(
         },
       };
 
-      onData(true, parsed);
+      onData(true, parsed, hasPendingWrites);
     },
     (error) => {
       try {
@@ -374,6 +525,7 @@ export async function updateStudentNotebook(uid: string, payload: NotebookPayloa
 
   try {
     await updateDoc(docRef, {
+      studentUid: uid,
       ...toFirestoreData(clean),
       updatedAt: serverTimestamp(),
     });

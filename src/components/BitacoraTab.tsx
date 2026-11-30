@@ -7,6 +7,7 @@ import {
   Loader2,
   NotebookPen,
   Plus,
+  Save,
   Search,
   Trash2,
 } from 'lucide-react';
@@ -21,6 +22,7 @@ interface BitacoraTabProps {
   availabilityLabel: string;
   syncLabel: string;
   syncTone: 'ok' | 'busy' | 'error';
+  onSaveNow?: () => Promise<void>;
 }
 
 const today = (): string => new Date().toISOString().slice(0, 10);
@@ -34,11 +36,15 @@ export const BitacoraTab: React.FC<BitacoraTabProps> = ({
   availabilityLabel,
   syncLabel,
   syncTone,
+  onSaveNow,
 }) => {
   const [filterSession, setFilterSession] = useState<number | 'all'>(session.id);
   const [query, setQuery] = useState('');
   const [openId, setOpenId] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [manualSavingId, setManualSavingId] = useState<string | null>(null);
+  const [justSavedId, setJustSavedId] = useState<string | null>(null);
+
   const editorRef = useRef<HTMLDivElement | null>(null);
   const firstFieldRef = useRef<HTMLTextAreaElement | null>(null);
   const justCreatedIdRef = useRef<string | null>(null);
@@ -107,7 +113,7 @@ export const BitacoraTab: React.FC<BitacoraTabProps> = ({
     setFilterSession(entry.sessionId);
     setOpenId(entry.id);
     setQuery('');
-    setNotice('Entrada creada. Escribe tus respuestas; se guardan solas.');
+    setNotice('Entrada creada. Escribe tus respuestas; se guardan automáticamente en tu cuaderno.');
   };
 
   const handleUpdate = (id: string, patch: Partial<BitacoraEntry>) => {
@@ -122,6 +128,21 @@ export const BitacoraTab: React.FC<BitacoraTabProps> = ({
   const handleDelete = (id: string) => {
     onChangeEntries(entries.filter((entry) => entry.id !== id));
     if (openId === id) setOpenId(null);
+  };
+
+  const handleManualSave = async (entryId: string) => {
+    setManualSavingId(entryId);
+    try {
+      if (onSaveNow) {
+        await onSaveNow();
+      }
+      setJustSavedId(entryId);
+      setTimeout(() => setJustSavedId((current) => (current === entryId ? null : current)), 3500);
+    } catch {
+      // Mensaje ya gestionado por syncNotice en App.tsx
+    } finally {
+      setManualSavingId(null);
+    }
   };
 
   return (
@@ -233,11 +254,14 @@ export const BitacoraTab: React.FC<BitacoraTabProps> = ({
                 !entry.whatILearned.trim() &&
                 !entry.difficulty.trim() &&
                 !entry.link.trim();
+              const isSavedJustNow = justSavedId === entry.id;
+              const isSavingThis = manualSavingId === entry.id;
+
               return (
                 <article
                   key={entry.id}
                   id={`bitacora-entry-${entry.id}`}
-                  className="rounded-2xl border border-slate-200 bg-white overflow-hidden"
+                  className="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-xs"
                 >
                   <button
                     type="button"
@@ -259,6 +283,12 @@ export const BitacoraTab: React.FC<BitacoraTabProps> = ({
                               Borrador · escribir aquí
                             </span>
                           )}
+                          {isSavedJustNow && (
+                            <span className="px-1.5 py-0.5 rounded-md bg-emerald-50 text-emerald-800 border border-emerald-200 text-[10px] font-bold flex items-center gap-1">
+                              <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+                              Guardado
+                            </span>
+                          )}
                         </div>
                       </div>
                     </div>
@@ -270,75 +300,132 @@ export const BitacoraTab: React.FC<BitacoraTabProps> = ({
                   {isOpen && (
                     <div
                       ref={editorRef}
-                      className="border-t border-slate-200 p-4 space-y-3"
+                      className="border-t border-slate-200 p-4 space-y-3.5 bg-slate-50/40"
                     >
                       <label className="block">
-                        <span className="block text-xs font-bold text-slate-700 mb-1">Fecha</span>
+                        <span className="block text-xs font-bold text-slate-700 mb-1">Fecha de la sesión</span>
                         <input
                           type="date"
                           value={entry.date}
                           onChange={(e) => handleUpdate(entry.id, { date: e.target.value })}
-                          className="w-full min-h-[44px] rounded-xl border border-slate-200 px-3 text-sm outline-none focus:border-sky-500"
+                          className="w-full min-h-[44px] rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none focus:border-sky-500"
                         />
                       </label>
 
                       <label className="block">
-                        <span className="block text-xs font-bold text-slate-700 mb-1">¿Qué hice?</span>
+                        <div className="flex items-center justify-between mb-1">
+                          <span className="text-xs font-bold text-slate-700">¿Qué hice hoy?</span>
+                          <span className="text-[10px] text-slate-400 font-mono">
+                            {entry.whatIDid.length}/2000
+                          </span>
+                        </div>
                         <textarea
                           ref={isOpen && openId === entry.id ? firstFieldRef : undefined}
                           value={entry.whatIDid}
                           onChange={(e) => handleUpdate(entry.id, { whatIDid: e.target.value })}
                           rows={3}
-                          placeholder="Ej: abrí la herramienta, seguí los pasos 1 y 2 y guardé mi archivo."
-                          className="w-full rounded-xl border border-slate-200 p-3 text-sm text-slate-800 outline-none focus:border-sky-500"
+                          maxLength={2000}
+                          placeholder="Ej: Abrí Photopea, creé capas para el fondo y usé el modo Multiplicar para integrar la textura."
+                          className="w-full rounded-xl border border-slate-200 bg-white p-3 text-sm text-slate-800 outline-none focus:border-sky-500 leading-relaxed"
                         />
                       </label>
 
                       <label className="block">
-                        <span className="block text-xs font-bold text-slate-700 mb-1">¿Qué aprendí?</span>
+                        <div className="flex items-center justify-between mb-1">
+                          <span className="text-xs font-bold text-slate-700">¿Qué aprendí en esta sesión?</span>
+                          <span className="text-[10px] text-slate-400 font-mono">
+                            {entry.whatILearned.length}/2000
+                          </span>
+                        </div>
                         <textarea
                           value={entry.whatILearned}
                           onChange={(e) => handleUpdate(entry.id, { whatILearned: e.target.value })}
                           rows={2}
-                          placeholder="Ej: aprendí que el modo Multiplicar elimina los blancos."
-                          className="w-full rounded-xl border border-slate-200 p-3 text-sm text-slate-800 outline-none focus:border-sky-500"
+                          maxLength={2000}
+                          placeholder="Ej: Aprendí que el contraste WCAG AA requiere una relación mínima de 4.5:1 para que sea legible."
+                          className="w-full rounded-xl border border-slate-200 bg-white p-3 text-sm text-slate-800 outline-none focus:border-sky-500 leading-relaxed"
                         />
                       </label>
 
                       <label className="block">
-                        <span className="block text-xs font-bold text-slate-700 mb-1">¿Qué me costó trabajo?</span>
+                        <div className="flex items-center justify-between mb-1">
+                          <span className="text-xs font-bold text-slate-700">¿Qué me costó trabajo y cómo lo resolví?</span>
+                          <span className="text-[10px] text-slate-400 font-mono">
+                            {entry.difficulty.length}/1000
+                          </span>
+                        </div>
                         <textarea
                           value={entry.difficulty}
                           onChange={(e) => handleUpdate(entry.id, { difficulty: e.target.value })}
                           rows={2}
-                          placeholder="Ej: elegir el modo de fusión. Lo resolví probando."
-                          className="w-full rounded-xl border border-slate-200 p-3 text-sm text-slate-800 outline-none focus:border-sky-500"
+                          maxLength={1000}
+                          placeholder="Ej: Me costó combinar las tipografías Serif y Sans-Serif. Lo resolví usando la regla de contraste visual."
+                          className="w-full rounded-xl border border-slate-200 bg-white p-3 text-sm text-slate-800 outline-none focus:border-sky-500 leading-relaxed"
                         />
                       </label>
 
                       <label className="block">
-                        <span className="block text-xs font-bold text-slate-700 mb-1">Enlace de mi archivo (opcional)</span>
+                        <div className="flex items-center justify-between mb-1">
+                          <span className="text-xs font-bold text-slate-700">Enlace de mi archivo o proyecto (opcional)</span>
+                          <span className="text-[10px] text-slate-400 font-mono">
+                            {entry.link.length}/500
+                          </span>
+                        </div>
                         <input
                           type="url"
                           value={entry.link}
                           onChange={(e) => handleUpdate(entry.id, { link: e.target.value })}
-                          placeholder="https://…"
-                          className="w-full min-h-[44px] rounded-xl border border-slate-200 px-3 text-sm outline-none focus:border-sky-500"
+                          placeholder="https://drive.google.com/... o enlace de Canva / Photopea"
+                          maxLength={500}
+                          className="w-full min-h-[44px] rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none focus:border-sky-500 font-mono text-xs"
                         />
                       </label>
 
-                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-2 border-t border-slate-100">
-                        <span className="text-[11px] text-slate-400">
-                          Última edición: {new Date(entry.updatedAt).toLocaleString('es-CO')}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => handleDelete(entry.id)}
-                          className="min-h-[44px] px-3 py-2 rounded-xl border border-rose-200 bg-rose-50 text-rose-700 text-xs font-bold flex items-center gap-2 hover:bg-rose-100 transition"
-                        >
-                          <Trash2 className="w-4 h-4" aria-hidden="true" />
-                          Eliminar entrada
-                        </button>
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-slate-200">
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => handleManualSave(entry.id)}
+                            disabled={isSavingThis}
+                            className={`min-h-[42px] px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 shadow-xs transition active:scale-95 ${
+                              isSavedJustNow
+                                ? 'bg-emerald-600 text-white'
+                                : 'bg-sky-600 hover:bg-sky-700 text-white'
+                            }`}
+                          >
+                            {isSavingThis ? (
+                              <Loader2 className="w-4 h-4 animate-spin" />
+                            ) : isSavedJustNow ? (
+                              <CheckCircle2 className="w-4 h-4" />
+                            ) : (
+                              <Save className="w-4 h-4" />
+                            )}
+                            <span>
+                              {isSavingThis
+                                ? 'Guardando…'
+                                : isSavedJustNow
+                                ? 'Guardado en tu cuaderno'
+                                : 'Guardar escrito'}
+                            </span>
+                          </button>
+                          <span className="text-[11px] text-slate-500 hidden sm:inline">
+                            Autoguardado activo
+                          </span>
+                        </div>
+
+                        <div className="flex items-center justify-between sm:justify-end gap-3">
+                          <span className="text-[11px] text-slate-400">
+                            Editado: {new Date(entry.updatedAt).toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' })}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => handleDelete(entry.id)}
+                            className="min-h-[40px] px-3 py-1.5 rounded-xl border border-rose-200 bg-rose-50 text-rose-700 text-xs font-bold flex items-center gap-1.5 hover:bg-rose-100 transition"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                            Eliminar
+                          </button>
+                        </div>
                       </div>
                     </div>
                   )}
