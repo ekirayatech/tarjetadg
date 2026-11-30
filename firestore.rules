@@ -68,7 +68,7 @@ service cloud.firestore {
       return rec is map
         && (!('score' in rec) || (rec.score is number && rec.score >= 0 && rec.score <= 100))
         && (!('passed' in rec) || rec.passed is bool)
-        && (!('answers' in rec) || (rec.answers is list && rec.answers.size() <= 10));
+        && (!('answers' in rec) || (rec.answers is list && rec.answers.size() <= 10 && (rec.answers.size() == 0 || rec.answers[0] is number)));
     }
 
     function isValidQuizEntry(quizResults, key) {
@@ -140,7 +140,26 @@ service cloud.firestore {
         && (!('autoRead' in prefs) || (prefs.autoRead is bool));
     }
 
-    function isValidNotebook(data) {
+    function hasAllowedNotebookCreateKeys(data) {
+      return data.keys().hasOnly([
+        'studentUid',
+        'studentName',
+        'brandName',
+        'completedSessions',
+        'completedChecklist',
+        'completedExercises',
+        'quizResults',
+        'evidences',
+        'validatedCheckpoints',
+        'bitacoraJson',
+        'teacherEvaluations',
+        'preferences',
+        'createdAt',
+        'updatedAt'
+      ]);
+    }
+
+    function isValidNotebook(data, userId) {
       return data.keys().hasAll([
           'studentName',
           'brandName',
@@ -148,32 +167,16 @@ service cloud.firestore {
           'completedChecklist',
           'validatedCheckpoints'
         ])
-        && data.keys().hasOnly([
-          'studentUid',
-          'studentName',
-          'brandName',
-          'completedSessions',
-          'completedChecklist',
-          'completedExercises',
-          'quizResults',
-          'evidences',
-          'validatedCheckpoints',
-          'bitacoraJson',
-          'teacherEvaluations',
-          'preferences',
-          'createdAt',
-          'updatedAt',
-          'email',
-          'userEmail',
-          'bitacora',
-          'id',
-          'uid',
-          'displayName'
-        ])
-        && (!('studentUid' in data) || (data.studentUid is string && isValidId(data.studentUid) && (data.studentUid == request.auth.uid || isAdmin())))
+        && (!('studentUid' in data) || (
+          data.studentUid is string
+          && isValidId(data.studentUid)
+          && (data.studentUid == userId || isAdmin())
+        ))
         && data.studentName is string
+        && data.studentName.size() >= 1
         && data.studentName.size() <= 100
         && data.brandName is string
+        && data.brandName.size() >= 1
         && data.brandName.size() <= 120
         && data.completedSessions is list
         && data.completedSessions.size() <= 8
@@ -193,9 +196,7 @@ service cloud.firestore {
         && (!('evidences' in data) || isValidEvidencesMap(data.evidences))
         && isValidBitacoraJson(data)
         && (!('teacherEvaluations' in data) || isValidTeacherEvaluationsMap(data.teacherEvaluations))
-        && (!('preferences' in data) || isValidPreferences(data.preferences))
-        && (!('createdAt' in data) || data.createdAt is timestamp || data.createdAt is string)
-        && (!('updatedAt' in data) || data.updatedAt is timestamp || data.updatedAt is string);
+        && (!('preferences' in data) || isValidPreferences(data.preferences));
     }
 
     // =========================================================================
@@ -207,17 +208,19 @@ service cloud.firestore {
 
       allow create: if (isOwner(userId) || isAdmin())
         && isValidId(userId)
-        && isValidNotebook(incoming())
-        && (!('studentUid' in incoming()) || incoming().studentUid == userId || isAdmin())
-        && (incoming().createdAt == request.time || incoming().createdAt is timestamp || incoming().createdAt is string)
-        && (incoming().updatedAt == request.time || incoming().updatedAt is timestamp);
+        && hasAllowedNotebookCreateKeys(incoming())
+        && isValidNotebook(incoming(), userId)
+        && 'studentUid' in incoming()
+        && incoming().studentUid == userId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
 
       allow update: if (isOwner(userId) || isAdmin())
         && isValidId(userId)
-        && isValidNotebook(incoming())
-        && (!('studentUid' in existing()) || !('studentUid' in incoming()) || incoming().studentUid == existing().studentUid || isAdmin())
-        && (!('createdAt' in existing()) || !('createdAt' in incoming()) || incoming().createdAt == existing().createdAt)
-        && (incoming().updatedAt == request.time || incoming().updatedAt is timestamp)
+        && isValidNotebook(incoming(), userId)
+        && (!('studentUid' in existing()) || incoming().studentUid == existing().studentUid || isAdmin())
+        && (!('createdAt' in existing()) || incoming().createdAt == existing().createdAt)
+        && incoming().updatedAt == request.time
         && incoming().diff(existing()).affectedKeys().hasOnly([
           'studentUid',
           'studentName',

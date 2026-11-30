@@ -2,6 +2,7 @@ import {
   doc,
   setDoc,
   updateDoc,
+  getDocFromServer,
   onSnapshot,
   serverTimestamp,
   Unsubscribe,
@@ -44,9 +45,27 @@ const VALID_SESSION_KEYS = ['1', '2', '3', '4', '5', '6', '7', '8'];
 const MAX_BITACORA_ENTRIES = 60;
 const MAX_BITACORA_JSON = 60000;
 
+const utf8Encoder = new TextEncoder();
+
+/** Recorta un texto garantizando que no supere maxBytes en UTF-8 (compatible con size() de Firestore Rules). */
+function truncateUtf8(str: string, maxBytes: number): string {
+  if (utf8Encoder.encode(str).length <= maxBytes) return str;
+  let low = 0;
+  let high = str.length;
+  while (low < high) {
+    const mid = Math.ceil((low + high) / 2);
+    if (utf8Encoder.encode(str.slice(0, mid)).length <= maxBytes) {
+      low = mid;
+    } else {
+      high = mid - 1;
+    }
+  }
+  return str.slice(0, low);
+}
+
 /** Limpia texto general recortando espacios en los extremos (usado para IDs, nombres y fechas). */
 const cleanText = (value: unknown, max: number): string =>
-  typeof value === 'string' ? value.trim().slice(0, max) : '';
+  typeof value === 'string' ? truncateUtf8(value.trim(), max) : '';
 
 /**
  * Limpia textos de redacción y reflexiones de los estudiantes.
@@ -54,7 +73,7 @@ const cleanText = (value: unknown, max: number): string =>
  * mientras el estudiante está escribiendo activamente.
  */
 const cleanContentText = (value: unknown, max: number): string =>
-  typeof value === 'string' ? value.slice(0, max) : '';
+  typeof value === 'string' ? truncateUtf8(value, max) : '';
 
 export function sanitizeEvidences(evidences: Record<number, string>): Record<string, string> {
   const sanitized: Record<string, string> = {};
@@ -62,7 +81,7 @@ export function sanitizeEvidences(evidences: Record<number, string>): Record<str
     const numKey = Number(key);
     const val = evidences[numKey];
     if (typeof val === 'string' && val.length > 0) {
-      sanitized[key] = val.slice(0, 3000);
+      sanitized[key] = truncateUtf8(val, 3000);
     }
   }
   return sanitized;
@@ -90,7 +109,7 @@ export function syncEvidencesWithBitacora(
           Boolean
         );
         if (parts.length > 0) {
-          result[key] = parts.join(' | ').slice(0, 3000);
+          result[key] = truncateUtf8(parts.join(' | '), 3000);
         }
       }
     }
@@ -328,7 +347,7 @@ export function mergeNotebooks(local: NotebookPayload, cloud: NotebookPayload): 
 function serializeBitacora(entries: BitacoraEntry[]): string {
   let kept = entries;
   let json = JSON.stringify(kept);
-  while (json.length > MAX_BITACORA_JSON && kept.length > 0) {
+  while (utf8Encoder.encode(json).length > MAX_BITACORA_JSON && kept.length > 0) {
     kept = kept.slice(0, -1);
     json = JSON.stringify(kept);
   }
@@ -522,14 +541,32 @@ export async function updateStudentNotebook(uid: string, payload: NotebookPayloa
   const path = `notebooks/${uid}`;
   const docRef = doc(db, 'notebooks', uid);
   const clean = sanitizeNotebookPayload(payload);
+  const firestoreData = toFirestoreData(clean);
 
   try {
     await updateDoc(docRef, {
       studentUid: uid,
-      ...toFirestoreData(clean),
+      ...firestoreData,
       updatedAt: serverTimestamp(),
     });
   } catch (error) {
+    const code = (error as { code?: string })?.code || '';
+    if (code === 'not-found' || code === 'permission-denied') {
+      try {
+        const serverSnap = await getDocFromServer(docRef);
+        if (!serverSnap.exists()) {
+          await setDoc(docRef, {
+            studentUid: uid,
+            ...firestoreData,
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          });
+          return;
+        }
+      } catch {
+        // Continúa al manejador estructurado si la verificación o creación falla
+      }
+    }
     handleFirestoreError(error, OperationType.UPDATE, path);
   }
 }
