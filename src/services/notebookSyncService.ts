@@ -460,6 +460,9 @@ export function subscribeToStudentNotebook(
       const hasPendingWrites = snapshot.metadata.hasPendingWrites;
 
       if (!snapshot.exists()) {
+        // Si el documento no existe aún en caché local y seguimos esperando al servidor,
+        // no disparar creación prematura que podría chocar con el documento real en la nube.
+        if (snapshot.metadata.fromCache) return;
         onData(false, null, hasPendingWrites);
         return;
       }
@@ -570,9 +573,16 @@ export async function updateStudentNotebook(uid: string, payload: NotebookPayloa
   } catch (error) {
     const code = (error as { code?: string })?.code || '';
     if (code === 'not-found' || code === 'permission-denied') {
+      let existsOnServer = true;
       try {
         const serverSnap = await getDocFromServer(docRef);
-        if (!serverSnap.exists()) {
+        existsOnServer = serverSnap.exists();
+      } catch {
+        existsOnServer = true;
+      }
+
+      if (!existsOnServer) {
+        try {
           await setDoc(docRef, {
             studentUid: uid,
             ...firestoreData,
@@ -580,9 +590,9 @@ export async function updateStudentNotebook(uid: string, payload: NotebookPayloa
             updatedAt: serverTimestamp(),
           });
           return;
+        } catch (createErr) {
+          handleFirestoreError(createErr, OperationType.CREATE, path);
         }
-      } catch {
-        // Continúa al manejador estructurado si la verificación o creación falla
       }
     }
     handleFirestoreError(error, OperationType.UPDATE, path);
