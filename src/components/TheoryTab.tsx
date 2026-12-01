@@ -33,6 +33,8 @@ interface TheoryTabProps {
   setActiveSlideIdx: (idx: number) => void;
   onPlayCurrentSlide: () => void;
   isPlaying: boolean;
+  savedQuickCheck?: number;
+  onSaveQuickCheck?: (sessionId: number, optionIndex: number) => void;
   onQuizCompleted: (sessionId: number) => void;
   onGoToExercises: () => void;
   onGoToQuiz: () => void;
@@ -44,6 +46,8 @@ export const TheoryTab: React.FC<TheoryTabProps> = ({
   setActiveSlideIdx,
   onPlayCurrentSlide,
   isPlaying,
+  savedQuickCheck,
+  onSaveQuickCheck,
   onQuizCompleted,
   onGoToExercises,
   onGoToQuiz,
@@ -51,6 +55,7 @@ export const TheoryTab: React.FC<TheoryTabProps> = ({
   const QUICK_CHECK_STORAGE_KEY = 'ekiraya_quickcheck_v1';
 
   const loadQuickCheck = (sessId: number): number | null => {
+    if (typeof savedQuickCheck === 'number') return savedQuickCheck;
     try {
       const raw = localStorage.getItem(QUICK_CHECK_STORAGE_KEY);
       if (!raw) return null;
@@ -69,10 +74,10 @@ export const TheoryTab: React.FC<TheoryTabProps> = ({
   const [glossaryTab, setGlossaryTab] = useState<'terms' | 'shortcuts' | 'rules' | 'reflection'>('terms');
 
   useEffect(() => {
-    const saved = loadQuickCheck(session.id);
+    const saved = typeof savedQuickCheck === 'number' ? savedQuickCheck : loadQuickCheck(session.id);
     setSelectedOption(saved);
     setQuizSubmitted(saved !== null);
-  }, [session.id]);
+  }, [session.id, savedQuickCheck]);
 
   const supplement = sessionSupplements[session.id];
   const sessionGlossary = sessionGlossaryData[session.id];
@@ -105,6 +110,10 @@ export const TheoryTab: React.FC<TheoryTabProps> = ({
     if (quizSubmitted) return;
     setSelectedOption(idx);
     setQuizSubmitted(true);
+
+    if (onSaveQuickCheck) {
+      onSaveQuickCheck(session.id, idx);
+    }
 
     try {
       const raw = localStorage.getItem(QUICK_CHECK_STORAGE_KEY);

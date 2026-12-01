@@ -29,6 +29,7 @@ import {
   mergeTeacherEvaluations,
   TEACHER_EVALUATION_STATUSES,
 } from '../utils/teacherTracking';
+import { getCourseProgressPercent, getSessionProgress } from '../utils/sessionProgress';
 import {
   fetchAllStudentNotebooks,
   formatFirestoreSyncError,
@@ -177,25 +178,9 @@ export const TeacherTrackingModal: React.FC<TeacherTrackingModalProps> = ({
   }, [students, searchQuery, rosterFilter, sessions]);
 
   const selectedStudent: StudentNotebookRecord | null = useMemo(() => {
-    if (students.length === 0) {
-      if (!currentUserUid) return null;
-      return {
-        uid: currentUserUid,
-        studentName,
-        brandName: 'Cuaderno actual',
-        completedSessions: [],
-        completedChecklist,
-        completedExercises: [],
-        quizResults,
-        evidences: {},
-        validatedCheckpoints: [],
-        bitacora,
-        teacherEvaluations: evaluations,
-        updatedAtIso: '',
-      };
-    }
+    if (students.length === 0) return null;
     return students.find((s) => s.uid === selectedUid) || students[0] || null;
-  }, [students, selectedUid, currentUserUid, studentName, completedChecklist, quizResults, bitacora, evaluations]);
+  }, [students, selectedUid]);
 
   const selectedEvaluations = useMemo(
     () => mergeTeacherEvaluations(sessions, selectedStudent?.teacherEvaluations || {}),
@@ -215,8 +200,7 @@ export const TeacherTrackingModal: React.FC<TeacherTrackingModalProps> = ({
       return { totalStudents: 0, avgSessionsPct: 0, totalQuizzes: 0, approvedCards: 0 };
     }
     const avgSessionsPct = Math.round(
-      base.reduce((acc, s) => acc + (s.completedSessions.length / Math.max(1, sessions.length)) * 100, 0) /
-        totalStudents
+      base.reduce((acc, s) => acc + getCourseProgressPercent(sessions, s), 0) / totalStudents
     );
     const totalQuizzes = base.reduce((acc, s) => acc + Object.keys(s.quizResults || {}).length, 0);
     const approvedCards = base.reduce((acc, s) => {
@@ -565,6 +549,7 @@ export const TeacherTrackingModal: React.FC<TeacherTrackingModalProps> = ({
                       const merged = mergeTeacherEvaluations(sessions, student.teacherEvaluations);
                       const summary = getTeacherEvaluationSummary(sessions, merged);
                       const quizAvg = getQuizAverage(student.quizResults);
+                      const coursePct = getCourseProgressPercent(sessions, student);
 
                       return (
                         <button
@@ -588,7 +573,7 @@ export const TeacherTrackingModal: React.FC<TeacherTrackingModalProps> = ({
                               </p>
                             </div>
                             <span className="text-[11px] font-black text-sky-700 dark:text-sky-300 tabular-nums shrink-0">
-                              {student.completedSessions.length}/{sessions.length}
+                              {coursePct}%
                             </span>
                           </div>
                           <div className="flex items-center gap-2 text-[10px] text-slate-500 dark:text-slate-400 tabular-nums pt-0.5">
@@ -611,7 +596,11 @@ export const TeacherTrackingModal: React.FC<TeacherTrackingModalProps> = ({
               <section className="lg:col-span-8 space-y-4">
                 {!selectedStudent ? (
                   <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-10 text-center text-sm text-slate-500">
-                    Selecciona un estudiante de la lista para revisar su avance y registrar evaluaciones.
+                    {loadingRoster
+                      ? 'Cargando cuadernos desde Firestore…'
+                      : rosterError
+                      ? 'Corrige el acceso en la nube y presiona Actualizar lista para ver a los estudiantes.'
+                      : 'Aún no hay cuadernos de estudiantes registrados en Firestore. Cuando un estudiante ingrese con Google, aparecerá aquí.'}
                   </div>
                 ) : (
                   <>
@@ -626,7 +615,7 @@ export const TeacherTrackingModal: React.FC<TeacherTrackingModalProps> = ({
                             {selectedStudent.studentName}
                           </h3>
                           <p className="text-xs text-slate-500 dark:text-slate-400 tabular-nums mt-0.5">
-                            {selectedStudent.completedSessions.length}/{sessions.length} sesiones completadas
+                            Avance global: {getCourseProgressPercent(sessions, selectedStudent)}%
                             {' · '}
                             {selectedStudent.completedChecklist.length} fases checklist
                             {' · '}
@@ -725,10 +714,7 @@ export const TeacherTrackingModal: React.FC<TeacherTrackingModalProps> = ({
                             selectedEvaluations[session.id] ||
                             createDefaultTeacherEvaluation(session.id);
                           const isExpanded = expandedId === session.id;
-                          const checklistDone = session.checklist.filter((item) =>
-                            selectedStudent.completedChecklist.includes(item.id)
-                          ).length;
-                          const quiz = selectedStudent.quizResults[session.id];
+                          const prog = getSessionProgress(session, selectedStudent);
                           const sessionEntries = selectedStudent.bitacora.filter(
                             (entry) => entry.sessionId === session.id
                           );
@@ -754,11 +740,15 @@ export const TeacherTrackingModal: React.FC<TeacherTrackingModalProps> = ({
                                       {session.title.split('·')[1]?.trim() || session.title}
                                     </p>
                                     <p className="text-[11px] text-slate-500 dark:text-slate-400 flex flex-wrap items-center gap-x-2 tabular-nums">
-                                      <span>{checklistDone}/{session.checklist.length} fases</span>
+                                      <span className="font-bold text-sky-700 dark:text-sky-300">Avance {prog.percent}%</span>
                                       <span aria-hidden="true">·</span>
-                                      <span>Quiz {quiz ? `${quiz.score}%` : 'sin presentar'}</span>
+                                      <span>{prog.checklistDone}/{prog.checklistTotal} fases</span>
                                       <span aria-hidden="true">·</span>
-                                      <span>{sessionEntries.length} en bitácora</span>
+                                      <span>{prog.exercisesDone}/3 ejerc.</span>
+                                      <span aria-hidden="true">·</span>
+                                      <span>Quiz {prog.quizScore !== null ? `${prog.quizScore}%` : 'sin presentar'}</span>
+                                      <span aria-hidden="true">·</span>
+                                      <span>{sessionEntries.length} bitácora</span>
                                     </p>
                                   </div>
                                 </div>
@@ -1062,6 +1052,7 @@ export const TeacherTrackingModal: React.FC<TeacherTrackingModalProps> = ({
                           <thead>
                             <tr className="border-b border-slate-200 dark:border-slate-700 text-[11px] text-slate-500">
                               <th className="py-2 pr-3 font-bold">Sesión</th>
+                              <th className="py-2 px-3 font-bold">Avance</th>
                               <th className="py-2 px-3 font-bold">Fases</th>
                               <th className="py-2 px-3 font-bold">Ejercicios</th>
                               <th className="py-2 px-3 font-bold">Quiz</th>
@@ -1071,16 +1062,8 @@ export const TeacherTrackingModal: React.FC<TeacherTrackingModalProps> = ({
                           </thead>
                           <tbody className="divide-y divide-slate-100 dark:divide-slate-800 tabular-nums">
                             {sessions.map((session) => {
-                              const checklistDone = session.checklist.filter((item) =>
-                                selectedStudent.completedChecklist.includes(item.id)
-                              ).length;
-                              const exDone = ['flip', 'match', 'sort'].filter((k) =>
-                                selectedStudent.completedExercises.includes(`s${session.id}_${k}`)
-                              ).length;
+                              const prog = getSessionProgress(session, selectedStudent);
                               const quiz = selectedStudent.quizResults[session.id];
-                              const entriesCount = selectedStudent.bitacora.filter(
-                                (e) => e.sessionId === session.id
-                              ).length;
                               const evalRec =
                                 selectedEvaluations[session.id] ||
                                 createDefaultTeacherEvaluation(session.id);
@@ -1090,11 +1073,14 @@ export const TeacherTrackingModal: React.FC<TeacherTrackingModalProps> = ({
                                   <td className="py-2.5 pr-3 font-bold text-slate-900 dark:text-white">
                                     S{session.id}
                                   </td>
-                                  <td className="py-2.5 px-3 text-slate-600 dark:text-slate-300">
-                                    {checklistDone}/{session.checklist.length}
+                                  <td className="py-2.5 px-3 font-bold text-sky-700 dark:text-sky-300">
+                                    {prog.percent}%
                                   </td>
                                   <td className="py-2.5 px-3 text-slate-600 dark:text-slate-300">
-                                    {exDone}/3
+                                    {prog.checklistDone}/{prog.checklistTotal}
+                                  </td>
+                                  <td className="py-2.5 px-3 text-slate-600 dark:text-slate-300">
+                                    {prog.exercisesDone}/3
                                   </td>
                                   <td className="py-2.5 px-3">
                                     {quiz ? (
@@ -1112,7 +1098,7 @@ export const TeacherTrackingModal: React.FC<TeacherTrackingModalProps> = ({
                                     )}
                                   </td>
                                   <td className="py-2.5 px-3 text-slate-600 dark:text-slate-300">
-                                    {entriesCount}
+                                    {prog.bitacoraCount}
                                   </td>
                                   <td className="py-2.5 pl-3 font-semibold text-slate-700 dark:text-slate-200">
                                     {labelForStatus(evalRec.status)}

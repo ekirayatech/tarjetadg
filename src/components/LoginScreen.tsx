@@ -15,7 +15,6 @@ import { TTSEngine, VoiceTone } from '../types';
 
 interface LoginScreenProps {
   onGoogleSignIn: () => Promise<void>;
-  onGuestAccess: () => void;
   authLoading: boolean;
   authError: string | null;
   onClearError: () => void;
@@ -27,11 +26,10 @@ interface LoginScreenProps {
 }
 
 const WELCOME_SPEECH =
-  '¡Bienvenido al Cuaderno Virtual de Campo del Colegio Bilingüe Ekirayá! Estás en el módulo CV 1.1: Diseño Gráfico y Marca Personal. Aquí recorrerás ocho sesiones interactivas de setenta minutos. Cada actividad tiene instrucciones claras y tu bitácora se guarda sola. Puedes entrar sin cuenta para usar este equipo, o ingresar con Google para tener tu avance en cualquier dispositivo.';
+  '¡Bienvenido al Cuaderno Virtual de Campo del Colegio Bilingüe Ekirayá! Estás en el módulo CV 1.1: Diseño Gráfico y Marca Personal. Aquí recorrerás ocho sesiones interactivas de setenta minutos. Cada actividad tiene instrucciones claras. Ingresa con tu cuenta de Google para guardar automáticamente tu avance, quizzes y bitácora en la nube.';
 
 export const LoginScreen: React.FC<LoginScreenProps> = ({
   onGoogleSignIn,
-  onGuestAccess,
   authLoading,
   authError,
   onClearError,
@@ -142,15 +140,6 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
 
           <button
             type="button"
-            onClick={onGuestAccess}
-            className="min-h-[48px] px-5 py-3 rounded-xl border-2 border-sky-200 bg-sky-50 hover:bg-sky-100 text-sky-900 font-bold text-sm flex items-center justify-center gap-2 transition active:scale-[0.99]"
-          >
-            <NotebookPen className="w-4 h-4 shrink-0" />
-            Entrar sin cuenta (este equipo)
-          </button>
-
-          <button
-            type="button"
             onClick={handleToggleWelcomeAudio}
             className={`min-h-[48px] px-5 py-3 rounded-xl border font-semibold text-sm flex items-center justify-center gap-2 transition active:scale-[0.99] ${
               isSpeakingWelcome
@@ -170,8 +159,8 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
         </div>
 
         <p className="text-xs text-slate-500 mt-3">
-          Con Google, tu progreso y tu bitácora se sincronizan y puedes retomarlos desde otro
-          dispositivo. Sin cuenta, todo queda guardado en este navegador.
+          Al ingresar con tu cuenta de Google, todo tu avance de sesiones, quizzes y bitácora se
+          guarda en la nube y puedes retomarlo desde cualquier dispositivo.
         </p>
 
         {authError && (

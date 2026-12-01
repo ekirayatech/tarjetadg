@@ -16,7 +16,7 @@ import {
   Sparkles,
   Trophy,
 } from 'lucide-react';
-import { ChapterData, QuizResultRecord } from '../types';
+import { BitacoraEntry, ChapterData, QuizResultRecord, TeacherEvaluation } from '../types';
 import {
   BadgeCategory,
   BadgeIconKey,
@@ -24,6 +24,7 @@ import {
   Session8ChallengeStatus,
 } from '../utils/badges';
 import { getSessionPlan } from '../utils/sessionPlan';
+import { getSessionProgress } from '../utils/sessionProgress';
 
 interface ProgressViewProps {
   chapters: ChapterData[];
@@ -31,8 +32,12 @@ interface ProgressViewProps {
   completedChecklist: string[];
   completedExercises: string[];
   quizResults: Record<number, QuizResultRecord>;
+  quickChecks?: Record<number, number>;
+  bitacora?: BitacoraEntry[];
+  evidences?: Record<number, string>;
   bitacoraCountBySession: Record<number, number>;
   validatedCheckpoints: string[];
+  teacherEvaluations?: Record<number, TeacherEvaluation>;
   badges: DigitalBadge[];
   unlockedCount: number;
   rankTitle: string;
@@ -109,8 +114,12 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
   completedChecklist,
   completedExercises,
   quizResults,
+  quickChecks = {},
+  bitacora = [],
+  evidences = {},
   bitacoraCountBySession,
   validatedCheckpoints,
+  teacherEvaluations = {},
   badges,
   unlockedCount,
   rankTitle,
@@ -424,10 +433,10 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full text-xs min-w-[720px]">
+          <table className="w-full text-xs min-w-[780px]">
             <thead>
               <tr className="bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
-                {['Sesión', 'Fases', 'Ejercicios', 'Quiz', 'Bitácora', 'Estado', ''].map((heading) => (
+                {['Sesión', 'Avance', 'Fases', 'Ejercicios', 'Quiz', 'Bitácora', 'Estado', ''].map((heading) => (
                   <th key={heading} className="text-left px-3 py-2.5 font-bold whitespace-nowrap">
                     {heading}
                   </th>
@@ -436,13 +445,18 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
               {sessions.map((session) => {
-                const done = session.checklist.filter((item) => completedChecklist.includes(item.id)).length;
-                const exercises = ['flip', 'match', 'sort'].filter((key) =>
-                  completedExercises.includes(`s${session.id}_${key}`)
-                ).length;
-                const quiz = quizResults[session.id];
-                const notes = bitacoraCountBySession[session.id] || 0;
-                const isCompleted = completedSessions.includes(session.id);
+                const prog = getSessionProgress(session, {
+                  completedSessions,
+                  completedChecklist,
+                  completedExercises,
+                  quizResults,
+                  quickChecks,
+                  bitacora,
+                  evidences,
+                  validatedCheckpoints,
+                });
+                const notes = bitacoraCountBySession[session.id] || prog.bitacoraCount;
+                const evalRec = teacherEvaluations[session.id];
 
                 return (
                   <tr key={session.id} className="hover:bg-sky-50/50 dark:hover:bg-slate-800/50">
@@ -454,25 +468,45 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
                         {getSessionPlan(session).totalMinutes} min · {session.badge}
                       </p>
                     </td>
-                    <td className="px-3 py-2.5 font-mono tabular-nums">{done}/{session.checklist.length}</td>
-                    <td className="px-3 py-2.5 font-mono tabular-nums">{exercises}/3</td>
-                    <td className="px-3 py-2.5 font-mono tabular-nums">
-                      {quiz ? `${quiz.score}% ${quiz.passed ? '✓' : ''}` : '—'}
+                    <td className="px-3 py-2.5 min-w-[110px]">
+                      <div className="flex items-center gap-2">
+                        <div className="flex-1 h-1.5 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
+                          <div
+                            className={`h-full rounded-full ${prog.isCompleted || prog.percent === 100 ? 'bg-emerald-500' : 'bg-sky-600'}`}
+                            style={{ width: `${prog.percent}%` }}
+                          />
+                        </div>
+                        <span className="font-mono tabular-nums font-bold text-slate-700 dark:text-slate-200 w-8 text-right">
+                          {prog.percent}%
+                        </span>
+                      </div>
                     </td>
-                    <td className="px-3 py-2.5 font-mono tabular-nums flex items-center gap-1">
-                      <NotebookPen className="w-3.5 h-3.5 text-sky-600" aria-hidden="true" />
-                      {notes}
+                    <td className="px-3 py-2.5 font-mono tabular-nums">{prog.checklistDone}/{prog.checklistTotal}</td>
+                    <td className="px-3 py-2.5 font-mono tabular-nums">{prog.exercisesDone}/3</td>
+                    <td className="px-3 py-2.5 font-mono tabular-nums">
+                      {prog.quizScore !== null ? `${prog.quizScore}% ${prog.quizPassed ? '✓' : ''}` : '—'}
+                    </td>
+                    <td className="px-3 py-2.5 font-mono tabular-nums">
+                      <span className="inline-flex items-center gap-1">
+                        <NotebookPen className="w-3.5 h-3.5 text-sky-600" aria-hidden="true" />
+                        {notes}
+                      </span>
                     </td>
                     <td className="px-3 py-2.5">
                       <span
                         className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[10px] font-bold ${
-                          isCompleted
+                          prog.isCompleted
                             ? 'bg-emerald-50 dark:bg-emerald-950/30 text-emerald-800 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800'
                             : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'
                         }`}
                       >
-                        {isCompleted ? 'Completada' : 'En curso'}
+                        {prog.isCompleted ? 'Completada' : prog.percent > 0 ? 'En curso' : 'Pendiente'}
                       </span>
+                      {evalRec && evalRec.status !== 'pending' && (
+                        <p className="text-[10px] text-sky-700 dark:text-sky-300 font-semibold mt-0.5">
+                          Docente: {evalRec.score > 0 ? `${evalRec.score}%` : 'Revisada'}
+                        </p>
+                      )}
                     </td>
                     <td className="px-3 py-2.5 text-right">
                       <button

@@ -36,6 +36,7 @@ export interface NotebookPayload {
   completedChecklist: string[];
   completedExercises: string[];
   quizResults: Record<number, QuizResultRecord>;
+  quickChecks?: Record<number, number>;
   evidences: Record<number, string>;
   validatedCheckpoints: string[];
   bitacora: BitacoraEntry[];
@@ -133,6 +134,19 @@ export function sanitizeQuizResults(
         : [];
       const passed = Boolean(rec.passed);
       sanitized[key] = { score, answers, passed };
+    }
+  }
+  return sanitized;
+}
+
+export function sanitizeQuickChecks(
+  quickChecks: Record<number, number> = {}
+): Record<string, number> {
+  const sanitized: Record<string, number> = {};
+  for (const key of VALID_SESSION_KEYS) {
+    const val = (quickChecks as Record<string, unknown>)[key];
+    if (typeof val === 'number' && Number.isFinite(val) && val >= 0 && val <= 10) {
+      sanitized[key] = Math.round(val);
     }
   }
   return sanitized;
@@ -280,13 +294,21 @@ export function mergeNotebooks(local: NotebookPayload, cloud: NotebookPayload): 
     new Set([...(local.validatedCheckpoints || []), ...(cloud.validatedCheckpoints || [])])
   );
 
-  // 3. Quizzes: unir priorizando aprobados o puntaje más alto
+  // 3. Quizzes y verificaciones rápidas: unir
   const quizResults: Record<number, QuizResultRecord> = { ...(cloud.quizResults || {}) };
   for (const [keyStr, localRec] of Object.entries(local.quizResults || {})) {
     const sId = Number(keyStr);
     const cloudRec = quizResults[sId];
     if (!cloudRec || (localRec.passed && !cloudRec.passed) || localRec.score > cloudRec.score) {
       quizResults[sId] = localRec;
+    }
+  }
+
+  const quickChecks: Record<number, number> = { ...(cloud.quickChecks || {}) };
+  for (const [keyStr, localVal] of Object.entries(local.quickChecks || {})) {
+    const sId = Number(keyStr);
+    if (typeof quickChecks[sId] !== 'number' && typeof localVal === 'number') {
+      quickChecks[sId] = localVal;
     }
   }
 
@@ -349,6 +371,7 @@ export function mergeNotebooks(local: NotebookPayload, cloud: NotebookPayload): 
     completedChecklist,
     completedExercises,
     quizResults,
+    quickChecks,
     evidences,
     validatedCheckpoints,
     bitacora: mergedBitacora,
@@ -432,6 +455,7 @@ export function sanitizeNotebookPayload(payload: NotebookPayload) {
     completedChecklist: cleanChecklist,
     completedExercises: cleanExercises,
     quizResults: sanitizeQuizResults(payload.quizResults || {}),
+    quickChecks: sanitizeQuickChecks(payload.quickChecks || {}),
     evidences: sanitizeEvidences(payload.evidences || {}),
     validatedCheckpoints: cleanCheckpoints,
     bitacora: sanitizeBitacora(payload.bitacora || []),
@@ -493,6 +517,16 @@ export function subscribeToStudentNotebook(
         }
       }
 
+      const quickChecksMap: Record<number, number> = {};
+      if (raw.quickChecks && typeof raw.quickChecks === 'object') {
+        for (const key of VALID_SESSION_KEYS) {
+          const val = (raw.quickChecks as Record<string, unknown>)[key];
+          if (typeof val === 'number' && Number.isFinite(val)) {
+            quickChecksMap[Number(key)] = val;
+          }
+        }
+      }
+
       const teacherEvaluationsMap: Record<number, TeacherEvaluation> = {};
       if (raw.teacherEvaluations && typeof raw.teacherEvaluations === 'object') {
         const clean = sanitizeTeacherEvaluations(
@@ -510,6 +544,7 @@ export function subscribeToStudentNotebook(
         completedChecklist: Array.isArray(raw.completedChecklist) ? raw.completedChecklist : [],
         completedExercises: Array.isArray(raw.completedExercises) ? raw.completedExercises : [],
         quizResults: quizResultsMap,
+        quickChecks: quickChecksMap,
         evidences: evidencesMap,
         validatedCheckpoints: Array.isArray(raw.validatedCheckpoints) ? raw.validatedCheckpoints : [],
         bitacora: migrateEvidencesToBitacora(evidencesMap, parseBitacoraJson(raw.bitacoraJson)),
@@ -611,10 +646,23 @@ export function isTeacherEmail(email?: string | null, emailVerified?: boolean | 
 export function formatFirestoreSyncError(error: unknown): string {
   const rawMessage = error instanceof Error ? error.message : String(error || 'Error desconocido');
   let detail = rawMessage;
+  let opInfo = '';
+  let accountInfo = '';
   try {
-    const parsed = JSON.parse(rawMessage) as { error?: string };
+    const parsed = JSON.parse(rawMessage) as {
+      error?: string;
+      operationType?: string;
+      path?: string;
+      authInfo?: { email?: string | null; emailVerified?: boolean | null };
+    };
     if (parsed && typeof parsed.error === 'string') {
       detail = parsed.error;
+    }
+    if (parsed?.operationType && parsed?.path) {
+      opInfo = ` (${parsed.operationType} en ${parsed.path})`;
+    }
+    if (parsed?.authInfo?.email) {
+      accountInfo = ` [sesión: ${parsed.authInfo.email}, verificado: ${parsed.authInfo.emailVerified ? 'sí' : 'no'}]`;
     }
   } catch {
     // Usar rawMessage directamente si no es JSON
@@ -622,12 +670,12 @@ export function formatFirestoreSyncError(error: unknown): string {
 
   const lower = detail.toLowerCase();
   if (lower.includes('permission') || lower.includes('insufficient')) {
-    return `Sin permisos en Firestore para esta operación. Verifica que iniciaste sesión con el correo docente autorizado (${TEACHER_EMAIL}) y que tu correo esté verificado.`;
+    return `Sin permisos en Firestore para esta operación${opInfo}${accountInfo}. Verifica que iniciaste sesión con el correo docente autorizado (${TEACHER_EMAIL}) y recarga la página.`;
   }
   if (lower.includes('offline') || lower.includes('network') || lower.includes('unavailable')) {
     return 'No hay conexión estable con la nube en este momento. Reintenta cuando recuperes internet.';
   }
-  return detail || 'Ocurrió un error al sincronizar con la nube.';
+  return `${detail || 'Ocurrió un error al sincronizar con la nube.'}${opInfo}`;
 }
 
 export interface StudentNotebookRecord {
@@ -638,6 +686,7 @@ export interface StudentNotebookRecord {
   completedChecklist: string[];
   completedExercises: string[];
   quizResults: Record<number, QuizResultRecord>;
+  quickChecks: Record<number, number>;
   evidences: Record<number, string>;
   validatedCheckpoints: string[];
   bitacora: BitacoraEntry[];
@@ -672,6 +721,17 @@ function parseRawNotebookDoc(uid: string, raw: Record<string, unknown>): Student
     }
   }
 
+  const quickChecksMap: Record<number, number> = {};
+  if (raw.quickChecks && typeof raw.quickChecks === 'object') {
+    const qcObj = raw.quickChecks as Record<string, unknown>;
+    for (const key of VALID_SESSION_KEYS) {
+      const val = qcObj[key];
+      if (typeof val === 'number' && Number.isFinite(val)) {
+        quickChecksMap[Number(key)] = val;
+      }
+    }
+  }
+
   const teacherEvaluationsMap: Record<number, TeacherEvaluation> = {};
   if (raw.teacherEvaluations && typeof raw.teacherEvaluations === 'object') {
     const clean = sanitizeTeacherEvaluations(
@@ -698,6 +758,7 @@ function parseRawNotebookDoc(uid: string, raw: Record<string, unknown>): Student
     completedChecklist: Array.isArray(raw.completedChecklist) ? (raw.completedChecklist as string[]) : [],
     completedExercises: Array.isArray(raw.completedExercises) ? (raw.completedExercises as string[]) : [],
     quizResults: quizResultsMap,
+    quickChecks: quickChecksMap,
     evidences: evidencesMap,
     validatedCheckpoints: Array.isArray(raw.validatedCheckpoints) ? (raw.validatedCheckpoints as string[]) : [],
     bitacora: migrateEvidencesToBitacora(evidencesMap, parseBitacoraJson(raw.bitacoraJson)),

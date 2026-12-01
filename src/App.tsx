@@ -31,6 +31,7 @@ import {
   migrateEvidencesToBitacora,
   mergeNotebooks,
   isTeacherEmail,
+  formatFirestoreSyncError,
   type NotebookPayload,
 } from './services/notebookSyncService';
 import { curriculumData, allFlatSessions } from './data/curriculumData';
@@ -50,6 +51,7 @@ import {
   createDefaultTeacherEvaluations,
   mergeTeacherEvaluations,
 } from './utils/teacherTracking';
+import { getCourseProgressPercent, getSessionProgress } from './utils/sessionProgress';
 import type { SyncStatus } from './components/Header';
 import type { StudentTab } from './components/MobileNav';
 import type { AppView, ThemeMode } from './appView';
@@ -142,9 +144,6 @@ export default function App() {
   );
 
   const [user, setUser] = useState<User | null>(null);
-  const [guestMode, setGuestMode] = useState<boolean>(
-    () => localStorage.getItem('ekiraya_guest_mode') === 'true'
-  );
   const [authReady, setAuthReady] = useState<boolean>(false);
   const [authLoading, setAuthLoading] = useState<boolean>(false);
   const [syncStatus, setSyncStatus] = useState<SyncStatus>('local');
@@ -179,6 +178,14 @@ export default function App() {
   const [quizResults, setQuizResults] = useState<Record<number, QuizResultRecord>>(() =>
     readJson<Record<number, QuizResultRecord>>('ekiraya_quiz_results', {})
   );
+  const [quickChecks, setQuickChecks] = useState<Record<number, number>>(() => {
+    const raw = readJson<Record<string, number>>('ekiraya_quickcheck_v1', {});
+    const parsed: Record<number, number> = {};
+    for (const [k, v] of Object.entries(raw)) {
+      if (typeof v === 'number' && Number.isFinite(v)) parsed[Number(k)] = v;
+    }
+    return parsed;
+  });
   const [evidences, setEvidences] = useState<Record<number, string>>(() =>
     readJson<Record<number, string>>('ekiraya_evidences', {})
   );
@@ -252,6 +259,13 @@ export default function App() {
   useEffect(() => localStorage.setItem('ekiraya_completed_checklist', JSON.stringify(completedChecklist)), [completedChecklist]);
   useEffect(() => localStorage.setItem('ekiraya_completed_exercises', JSON.stringify(completedExercises)), [completedExercises]);
   useEffect(() => localStorage.setItem('ekiraya_quiz_results', JSON.stringify(quizResults)), [quizResults]);
+  useEffect(() => {
+    const asStrings: Record<string, number> = {};
+    for (const [k, v] of Object.entries(quickChecks)) {
+      if (typeof v === 'number') asStrings[String(k)] = v;
+    }
+    localStorage.setItem('ekiraya_quickcheck_v1', JSON.stringify(asStrings));
+  }, [quickChecks]);
   useEffect(() => localStorage.setItem('ekiraya_evidences', JSON.stringify(evidences)), [evidences]);
   useEffect(() => localStorage.setItem('ekiraya_validated_checkpoints', JSON.stringify(validatedCheckpoints)), [validatedCheckpoints]);
   useEffect(() => localStorage.setItem('ekiraya_bitacora', JSON.stringify(bitacora)), [bitacora]);
@@ -261,6 +275,7 @@ export default function App() {
   );
 
   useEffect(() => {
+    localStorage.removeItem('ekiraya_guest_mode');
     getRedirectResult(auth).catch((err: unknown) => {
       const code = (err as { code?: string })?.code || '';
       if (code) setSyncNotice(`No se pudo completar el inicio de sesión (${code}). Intenta nuevamente.`);
@@ -270,8 +285,6 @@ export default function App() {
       setUser(firebaseUser);
       setAuthReady(true);
       if (firebaseUser) {
-        setGuestMode(false);
-        localStorage.removeItem('ekiraya_guest_mode');
         setSyncNotice(null);
       } else {
         hasCloudDocRef.current = false;
@@ -288,6 +301,7 @@ export default function App() {
     completedChecklist,
     completedExercises,
     quizResults,
+    quickChecks,
     evidences,
     validatedCheckpoints,
     bitacora,
@@ -303,7 +317,7 @@ export default function App() {
     },
   }), [
     studentName, brandName, completedSessions, completedChecklist, completedExercises,
-    quizResults, evidences, validatedCheckpoints, bitacora, teacherEvaluations,
+    quizResults, quickChecks, evidences, validatedCheckpoints, bitacora, teacherEvaluations,
     fontSizeLevel, ttsEngine, voiceTone, speechSpeed, speechPitch, voiceName, autoRead,
   ]);
 
@@ -322,7 +336,6 @@ export default function App() {
       user.uid,
       async (exists, cloudData, hasPendingWrites) => {
         if (hasPendingWrites) {
-          // La mutación local sigue en vuelo hacia Firestore; no pisar las teclas del estudiante
           setSyncStatus('saving');
           return;
         }
@@ -346,14 +359,13 @@ export default function App() {
             if (msg.includes('Quota exceeded')) {
               setSyncNotice('Se alcanzó el límite diario gratuito de la nube. Tu avance sigue guardado en este equipo.');
             } else {
-              setSyncNotice('No se pudo inicializar el respaldo en la nube. Tu avance sigue guardado en este equipo.');
+              setSyncNotice(formatFirestoreSyncError(err));
             }
           }
           return;
         }
 
         if (cloudData) {
-          // Fusionar inteligentemente lo que tenía el alumno en este equipo con lo que hay en la nube
           const merged = mergeNotebooks(latestPayloadRef.current, cloudData);
           const cleanMerged = sanitizeNotebookPayload(merged);
           const cleanJson = JSON.stringify(cleanMerged);
@@ -375,6 +387,7 @@ export default function App() {
           setCompletedChecklist(cleanMerged.completedChecklist);
           setCompletedExercises(cleanMerged.completedExercises || []);
           setQuizResults(cleanMerged.quizResults || {});
+          setQuickChecks(cleanMerged.quickChecks || {});
           setEvidences(cleanMerged.evidences);
           setValidatedCheckpoints(cleanMerged.validatedCheckpoints);
           setBitacora(cleanMerged.bitacora);
@@ -388,13 +401,12 @@ export default function App() {
           setAutoRead(cleanMerged.preferences.autoRead);
           setSyncStatus('synced');
 
-          // Si el estado local tenía entradas o avances que la nube no tenía, subirlos de inmediato
           const rawCloudJson = JSON.stringify(sanitizeNotebookPayload(cloudData));
           if (cleanJson !== rawCloudJson) {
             try {
               await updateStudentNotebook(user.uid, cleanMerged);
             } catch {
-              // Si falla el envío inmediato, el timer de debounce reintentará
+              // El debounce automático reintentará
             }
           }
         }
@@ -405,7 +417,7 @@ export default function App() {
         if (msg.includes('Quota exceeded')) {
           setSyncNotice('Se alcanzó el límite diario gratuito de lecturas en la nube. Se reanudará mañana.');
         } else {
-          setSyncNotice('Hubo un problema al sincronizar. Tus cambios siguen seguros en este equipo.');
+          setSyncNotice(formatFirestoreSyncError(error));
         }
       }
     );
@@ -436,14 +448,42 @@ export default function App() {
         const msg = err instanceof Error ? err.message : '';
         if (msg.includes('Quota exceeded')) {
           setSyncNotice('Se alcanzó la cuota diaria gratuita de la nube. Tu avance local permanece guardado.');
+        } else {
+          setSyncNotice(formatFirestoreSyncError(err));
         }
       }
-    }, 450);
+    }, 350);
 
     return () => {
       if (syncTimerRef.current) clearTimeout(syncTimerRef.current);
     };
   }, [user, buildCurrentPayload]);
+
+  // Asegurar guardado inmediato en Firestore al ocultar o salir de la pestaña
+  useEffect(() => {
+    if (!user) return;
+    const flushPendingSave = () => {
+      if (!hasCloudDocRef.current) return;
+      const clean = sanitizeNotebookPayload(latestPayloadRef.current);
+      const serialized = JSON.stringify(clean);
+      if (serialized === lastCloudJsonRef.current) return;
+      if (syncTimerRef.current) clearTimeout(syncTimerRef.current);
+      lastCloudJsonRef.current = serialized;
+      void updateStudentNotebook(user.uid, clean).catch(() => {
+        // Persistido localmente como respaldo
+      });
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') flushPendingSave();
+    };
+    window.addEventListener('pagehide', flushPendingSave);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => {
+      window.removeEventListener('pagehide', flushPendingSave);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, [user]);
 
   const handleForceSave = useCallback(async () => {
     if (syncTimerRef.current) clearTimeout(syncTimerRef.current);
@@ -468,7 +508,7 @@ export default function App() {
       if (msg.includes('Quota exceeded')) {
         setSyncNotice('Se alcanzó la cuota diaria gratuita de la nube. Tu avance local permanece guardado.');
       } else {
-        setSyncNotice('No se pudo guardar en la nube en este momento. Tus cambios siguen guardados en este equipo.');
+        setSyncNotice(formatFirestoreSyncError(err));
       }
       throw err;
     }
@@ -497,12 +537,6 @@ export default function App() {
     }
   };
 
-  const handleGuestAccess = () => {
-    setGuestMode(true);
-    localStorage.setItem('ekiraya_guest_mode', 'true');
-    setSyncNotice(null);
-  };
-
   const handleSignOut = async () => {
     if (syncTimerRef.current) clearTimeout(syncTimerRef.current);
     try {
@@ -520,13 +554,13 @@ export default function App() {
 
     hasCloudDocRef.current = false;
     lastCloudJsonRef.current = '';
-    setGuestMode(false);
     setStudentName('Estudiante Ekirayá');
     setBrandName('Mi Marca Personal 2025');
     setCompletedSessions([]);
     setCompletedChecklist([]);
     setCompletedExercises([]);
     setQuizResults({});
+    setQuickChecks({});
     setEvidences({});
     setValidatedCheckpoints([]);
     setBitacora([]);
@@ -671,21 +705,54 @@ export default function App() {
     }
   };
 
+  const handleSaveQuickCheck = (sessionId: number, optionIndex: number) => {
+    setQuickChecks((prev) => ({ ...prev, [sessionId]: optionIndex }));
+  };
+
   const handleCompleteExerciseBlock = (blockId: string) => {
     setCompletedExercises((prev) => (prev.includes(blockId) ? prev : [...prev, blockId]));
   };
 
-  const sessionExDoneCount = ['flip', 'match', 'sort'].filter((k) =>
-    completedExercises.includes(`s${currentSession.id}_${k}`)
-  ).length;
-  const sessionQuizPassed = Boolean(quizResults[currentSession.id]?.passed);
+  const progressInput = {
+    completedSessions,
+    completedChecklist,
+    completedExercises,
+    quizResults,
+    quickChecks,
+    bitacora,
+    evidences,
+    validatedCheckpoints,
+  };
+
+  // Mantener completedSessions sincronizado cuando el estudiante completa los 4 pilares de una sesión
+  useEffect(() => {
+    const newlyCompleted = allFlatSessions
+      .filter((s) => {
+        if (completedSessions.includes(s.id)) return false;
+        const p = getSessionProgress(s, {
+          completedSessions,
+          completedChecklist,
+          completedExercises,
+          quizResults,
+          quickChecks,
+          bitacora,
+          evidences,
+          validatedCheckpoints,
+        });
+        return p.checklistDone >= p.checklistTotal && p.exercisesDone >= 3 && p.quizPassed && p.hasEvidence;
+      })
+      .map((s) => s.id);
+    if (newlyCompleted.length > 0) {
+      setCompletedSessions((prev) => Array.from(new Set([...prev, ...newlyCompleted])));
+    }
+  }, [completedSessions, completedChecklist, completedExercises, quizResults, quickChecks, bitacora, evidences, validatedCheckpoints]);
+
+  const activeSessionProgress = getSessionProgress(currentSession, progressInput);
+  const sessionExDoneCount = activeSessionProgress.exercisesDone;
+  const sessionQuizPassed = activeSessionProgress.quizPassed;
   const sessionPlan = getSessionPlan(currentSession);
-  const sessionChecklistDone = currentSession.checklist.filter((item) =>
-    completedChecklist.includes(item.id)
-  ).length;
-  const totalProgressPct = allFlatSessions.length
-    ? Math.round((allFlatSessions.filter((s) => completedSessions.includes(s.id)).length / allFlatSessions.length) * 100)
-    : 0;
+  const sessionChecklistDone = activeSessionProgress.checklistDone;
+  const totalProgressPct = getCourseProgressPercent(allFlatSessions, progressInput);
 
   const badgeSummary = computeStudentBadges({
     chapters: curriculumData,
@@ -729,16 +796,13 @@ export default function App() {
     ? 'text-[13px]'
     : 'text-[14px]';
 
-  const bitacoraAvailability = user
-    ? 'disponible en cualquier dispositivo con tu cuenta'
-    : 'guardada en este dispositivo; inicia sesión para sincronizar';
-  const bitacoraSync = !user
-    ? { label: 'Guardado en este equipo', tone: 'ok' as const }
-    : syncStatus === 'saving' || syncStatus === 'loading'
-    ? { label: 'Guardando en la nube…', tone: 'busy' as const }
-    : syncStatus === 'error'
-    ? { label: 'Guardado en este equipo; se sincronizará al volver la conexión', tone: 'error' as const }
-    : { label: 'Guardado en la nube', tone: 'ok' as const };
+  const bitacoraAvailability = 'disponible en cualquier dispositivo con tu cuenta';
+  const bitacoraSync =
+    syncStatus === 'saving' || syncStatus === 'loading'
+      ? { label: 'Guardando en la nube…', tone: 'busy' as const }
+      : syncStatus === 'error'
+      ? { label: 'Guardado en este equipo; se sincronizará al volver la conexión', tone: 'error' as const }
+      : { label: 'Guardado en la nube', tone: 'ok' as const };
 
   if (!authReady) {
     return (
@@ -751,11 +815,10 @@ export default function App() {
     );
   }
 
-  if (!user && !guestMode) {
+  if (!user) {
     return (
       <LoginScreen
         onGoogleSignIn={handleGoogleSignIn}
-        onGuestAccess={handleGuestAccess}
         authLoading={authLoading}
         authError={syncNotice}
         onClearError={() => setSyncNotice(null)}
@@ -834,7 +897,13 @@ export default function App() {
             currentSessionId={currentSession.id}
             completedSessions={completedSessions}
             completedChecklist={completedChecklist}
+            completedExercises={completedExercises}
             quizResults={quizResults}
+            quickChecks={quickChecks}
+            bitacora={bitacora}
+            evidences={evidences}
+            validatedCheckpoints={validatedCheckpoints}
+            teacherEvaluations={teacherEvaluations}
             totalProgressPct={totalProgressPct}
             rankTitle={badgeSummary.rankTitle}
             onOpenSession={handleOpenSession}
@@ -869,7 +938,11 @@ export default function App() {
               activeSessionId={currentSession.id}
               completedSessions={completedSessions}
               completedChecklist={completedChecklist}
+              completedExercises={completedExercises}
               quizResults={quizResults}
+              quickChecks={quickChecks}
+              bitacora={bitacora}
+              evidences={evidences}
               onSelect={handleOpenSession}
             />
 
@@ -964,16 +1037,20 @@ export default function App() {
                     </span>
                   </p>
                 </div>
-                <span className="text-[11px] font-bold tabular-nums text-slate-600 dark:text-slate-300">
-                  {sessionChecklistDone}/{currentSession.checklist.length} fases completadas
+                <span className="text-[11px] font-bold tabular-nums text-sky-700 dark:text-sky-300">
+                  Avance Sesión {currentSession.id}: {activeSessionProgress.percent}% · {sessionChecklistDone}/{currentSession.checklist.length} fases · {sessionExDoneCount}/3 ejerc. · {activeSessionProgress.bitacoraCount} bitácora
                 </span>
               </div>
 
               <div className="h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
                 <div
-                  className="h-full rounded-full bg-sky-600 transition-all"
+                  className={`h-full rounded-full transition-all ${
+                    activeSessionProgress.isCompleted || activeSessionProgress.percent === 100
+                      ? 'bg-emerald-500'
+                      : 'bg-sky-600'
+                  }`}
                   style={{
-                    width: `${Math.round((sessionChecklistDone / Math.max(1, currentSession.checklist.length)) * 100)}%`,
+                    width: `${activeSessionProgress.percent}%`,
                   }}
                 />
               </div>
@@ -1081,6 +1158,8 @@ export default function App() {
                       setActiveSlideIdx={setActiveSlideIdx}
                       onPlayCurrentSlide={handleToggleTTS}
                       isPlaying={isPlaying}
+                      savedQuickCheck={quickChecks[currentSession.id]}
+                      onSaveQuickCheck={handleSaveQuickCheck}
                       onQuizCompleted={handleQuizCompleted}
                       onGoToExercises={() => setLearnSubTab('ejercicios')}
                       onGoToQuiz={() => setActiveTab('quiz')}
@@ -1187,8 +1266,12 @@ export default function App() {
             completedChecklist={completedChecklist}
             completedExercises={completedExercises}
             quizResults={quizResults}
+            quickChecks={quickChecks}
+            bitacora={bitacora}
+            evidences={evidences}
             bitacoraCountBySession={bitacoraCountBySession}
             validatedCheckpoints={validatedCheckpoints}
+            teacherEvaluations={teacherEvaluations}
             badges={badgeSummary.badges}
             unlockedCount={badgeSummary.unlockedCount}
             rankTitle={badgeSummary.rankTitle}

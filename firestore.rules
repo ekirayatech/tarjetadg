@@ -39,7 +39,9 @@ service cloud.firestore {
     // Docente guía / administrador pedagógico del colegio
     function isAdmin() {
       return isSignedIn()
-        && request.auth.token.email == 'mebolanos@cem.edu.co'
+        && 'email' in request.auth.token
+        && request.auth.token.email is string
+        && request.auth.token.email.lower() == 'mebolanos@cem.edu.co'
         && request.auth.token.email_verified == true;
     }
 
@@ -87,6 +89,25 @@ service cloud.firestore {
         && isValidQuizEntry(quizResults, '6')
         && isValidQuizEntry(quizResults, '7')
         && isValidQuizEntry(quizResults, '8');
+    }
+
+    function isValidQuickCheckEntry(quickChecks, key) {
+      return !(key in quickChecks)
+        || (quickChecks[key] is number && quickChecks[key] >= 0 && quickChecks[key] <= 10);
+    }
+
+    function isValidQuickChecksMap(quickChecks) {
+      return quickChecks is map
+        && quickChecks.size() <= 8
+        && quickChecks.keys().hasOnly(['1', '2', '3', '4', '5', '6', '7', '8'])
+        && isValidQuickCheckEntry(quickChecks, '1')
+        && isValidQuickCheckEntry(quickChecks, '2')
+        && isValidQuickCheckEntry(quickChecks, '3')
+        && isValidQuickCheckEntry(quickChecks, '4')
+        && isValidQuickCheckEntry(quickChecks, '5')
+        && isValidQuickCheckEntry(quickChecks, '6')
+        && isValidQuickCheckEntry(quickChecks, '7')
+        && isValidQuickCheckEntry(quickChecks, '8');
     }
 
     // Bitácora persistida como JSON validado: entradas fechadas por sesión.
@@ -149,6 +170,7 @@ service cloud.firestore {
         'completedChecklist',
         'completedExercises',
         'quizResults',
+        'quickChecks',
         'evidences',
         'validatedCheckpoints',
         'bitacoraJson',
@@ -190,6 +212,7 @@ service cloud.firestore {
           && (data.completedExercises.size() == 0 || data.completedExercises[0] is string)
         ))
         && (!('quizResults' in data) || isValidQuizResultsMap(data.quizResults))
+        && (!('quickChecks' in data) || isValidQuickChecksMap(data.quickChecks))
         && data.validatedCheckpoints is list
         && data.validatedCheckpoints.size() <= 10
         && (data.validatedCheckpoints.size() == 0 || data.validatedCheckpoints[0] is string)
@@ -197,6 +220,15 @@ service cloud.firestore {
         && isValidBitacoraJson(data)
         && (!('teacherEvaluations' in data) || isValidTeacherEvaluationsMap(data.teacherEvaluations))
         && (!('preferences' in data) || isValidPreferences(data.preferences));
+    }
+
+    function isValidTeacherReviewUpdate(data) {
+      return (!('teacherEvaluations' in data) || isValidTeacherEvaluationsMap(data.teacherEvaluations))
+        && (!('validatedCheckpoints' in data) || (
+          data.validatedCheckpoints is list
+          && data.validatedCheckpoints.size() <= 10
+          && (data.validatedCheckpoints.size() == 0 || data.validatedCheckpoints[0] is string)
+        ));
     }
 
     // =========================================================================
@@ -215,27 +247,61 @@ service cloud.firestore {
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;
 
-      allow update: if (isOwner(userId) || isAdmin())
+      allow update: if resource != null
         && isValidId(userId)
-        && isValidNotebook(incoming(), userId)
-        && (!('studentUid' in existing()) || incoming().studentUid == existing().studentUid || isAdmin())
-        && (!('createdAt' in existing()) || incoming().createdAt == existing().createdAt)
         && incoming().updatedAt == request.time
-        && incoming().diff(existing()).affectedKeys().hasOnly([
-          'studentUid',
-          'studentName',
-          'brandName',
-          'completedSessions',
-          'completedChecklist',
-          'completedExercises',
-          'quizResults',
-          'evidences',
-          'validatedCheckpoints',
-          'bitacoraJson',
-          'teacherEvaluations',
-          'preferences',
-          'updatedAt'
-        ]);
+        && (
+          (isOwner(userId)
+            && isValidNotebook(incoming(), userId)
+            && (!('studentUid' in existing()) || incoming().studentUid == existing().studentUid)
+            && (!('createdAt' in existing()) || incoming().createdAt == existing().createdAt)
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'studentUid',
+              'studentName',
+              'brandName',
+              'completedSessions',
+              'completedChecklist',
+              'completedExercises',
+              'quizResults',
+              'quickChecks',
+              'evidences',
+              'validatedCheckpoints',
+              'bitacoraJson',
+              'teacherEvaluations',
+              'preferences',
+              'updatedAt'
+            ]))
+          ||
+          (isAdmin()
+            && isValidTeacherReviewUpdate(incoming())
+            && (!('createdAt' in existing()) || incoming().createdAt == existing().createdAt)
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'teacherEvaluations',
+              'validatedCheckpoints',
+              'updatedAt'
+            ]))
+          ||
+          (isAdmin()
+            && isValidNotebook(incoming(), userId)
+            && (!('studentUid' in existing()) || incoming().studentUid == existing().studentUid || isAdmin())
+            && (!('createdAt' in existing()) || incoming().createdAt == existing().createdAt)
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'studentUid',
+              'studentName',
+              'brandName',
+              'completedSessions',
+              'completedChecklist',
+              'completedExercises',
+              'quizResults',
+              'quickChecks',
+              'evidences',
+              'validatedCheckpoints',
+              'bitacoraJson',
+              'teacherEvaluations',
+              'preferences',
+              'updatedAt'
+            ]))
+        );
 
       allow delete: if false;
     }

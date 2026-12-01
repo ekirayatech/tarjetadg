@@ -40,6 +40,10 @@
           "type": "object",
           "description": "Mapa de resultados de quiz por identificador de sesión ('1' a '8'). Cada entrada incluye puntaje, respuestas e indicación de aprobación."
         },
+        "quickChecks": {
+          "type": "object",
+          "description": "Mapa de respuestas de verificación rápida de teoría por identificador de sesión ('1' a '8')."
+        },
         "evidences": {
           "type": "object",
           "description": "Mapa de escritos de evidencias y enlaces por identificador de sesión ('1' a '8'). Cada texto tiene un límite de 3000 caracteres."
