@@ -1,0 +1,193 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ==========================================================================
+   Sistema visual azul / blanco — CV-1.1 Diseño Gráfico y Marca Personal
+   Estructura y ayudas DUA inspiradas en la tarjeta autoguiada CV-1.3.
+   ========================================================================== */
+@layer base {
+  :root {
+    --font-display: 'Bricolage Grotesque', system-ui, sans-serif;
+    --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont,
+      'Segoe UI', Roboto, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+
+    --brand-50: #f0f9ff;
+    --brand-100: #e0f2fe;
+    --brand-200: #bae6fd;
+    --brand-300: #7dd3fc;
+    --brand-400: #38bdf8;
+    --brand-500: #0ea5e9;
+    --brand-600: #0284c7;
+    --brand-700: #0369a1;
+    --brand-800: #075985;
+    --brand-900: #0c4a6e;
+    --ink: #0f172a;
+    --surface: #ffffff;
+    --page: #f8fafc;
+  }
+
+  html,
+  body {
+    overflow-x: hidden;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    background-color: var(--page);
+    color: var(--ink);
+  }
+
+  .dark body {
+    background-color: #020617;
+    color: #f1f5f9;
+  }
+
+  h1,
+  h2,
+  h3,
+  .font-display {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+
+  .font-mono,
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+
+  button,
+  [role='button'],
+  select,
+  input[type='checkbox'],
+  input[type='radio'] {
+    cursor: pointer;
+  }
+
+  button:not(:disabled):not([data-compact]),
+  a[href] {
+    min-height: 40px;
+  }
+
+  *:focus-visible {
+    outline: 2px solid #0284c7;
+    outline-offset: 2px;
+  }
+}
+
+/* Tamaños y espaciado DUA */
+html.dua-font-large {
+  font-size: 17px;
+}
+html.dua-font-xlarge {
+  font-size: 19px;
+}
+html.dua-spacing-relaxed body {
+  letter-spacing: 0.025em;
+  word-spacing: 0.08em;
+  line-height: 1.75;
+}
+
+/* Alto contraste */
+html.high-contrast body,
+body.high-contrast {
+  background: #000 !important;
+  color: #fff !important;
+}
+html.high-contrast .dua-surface,
+body.high-contrast .dua-surface {
+  background-color: #050505 !important;
+  color: #fff !important;
+  border-color: #facc15 !important;
+}
+html.high-contrast .dua-muted,
+body.high-contrast .dua-muted {
+  color: #fde047 !important;
+}
+html.high-contrast *:focus-visible {
+  outline-color: #facc15;
+}
+
+/* Scrollbars */
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: var(--brand-50);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--brand-200);
+  border-radius: 8px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--brand-300);
+}
+
+/* Animación de audio */
+@keyframes soundwave {
+  0%,
+  100% {
+    height: 4px;
+  }
+  50% {
+    height: 18px;
+  }
+}
+.wave-bar {
+  animation: soundwave 1s ease-in-out infinite;
+}
+.wave-bar:nth-child(2) {
+  animation-delay: 0.15s;
+}
+.wave-bar:nth-child(3) {
+  animation-delay: 0.3s;
+}
+.wave-bar:nth-child(4) {
+  animation-delay: 0.45s;
+}
+.wave-bar:nth-child(5) {
+  animation-delay: 0.6s;
+}
+
+/* Impresión del Dossier A4 */
+.print-only {
+  display: none;
+}
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 12mm;
+  }
+  header,
+  aside,
+  .no-print {
+    display: none !important;
+  }
+  body,
+  main {
+    background: white !important;
+    color: #0f172a !important;
+    overflow: visible !important;
+    height: auto !important;
+  }
+  #dossier-print-area {
+    overflow: visible !important;
+    max-width: 100% !important;
+    padding: 0 !important;
+  }
+  .print-only {
+    display: block !important;
+  }
+}

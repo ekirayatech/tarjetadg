@@ -1,0 +1,6 @@
+{
+  "name": "Cuaderno Virtual - Diseño Gráfico & Marca Personal",
+  "description": "Entorno educativo con síntesis de voz latina fluida, simuladores interactivos en tonos pastel y herramientas de diseño para el Colegio Bilingüe Ekirayá.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

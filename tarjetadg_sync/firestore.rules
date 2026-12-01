@@ -1,0 +1,243 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // =========================================================================
+    // GLOBAL SAFETY NET (Default Deny)
+    // =========================================================================
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // =========================================================================
+    // REUSABLE HARDENED HELPERS
+    // =========================================================================
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    // Docente guía / administrador pedagógico del colegio
+    function isAdmin() {
+      return isSignedIn()
+        && request.auth.token.email == 'mebolanos@cem.edu.co'
+        && request.auth.token.email_verified == true;
+    }
+
+    // =========================================================================
+    // VALIDATION BLUEPRINTS
+    // =========================================================================
+    function isValidEvidenceEntry(evidences, key) {
+      return !(key in evidences) || (evidences[key] is string && evidences[key].size() <= 3000);
+    }
+
+    function isValidEvidencesMap(evidences) {
+      return evidences is map
+        && evidences.size() <= 8
+        && evidences.keys().hasOnly(['1', '2', '3', '4', '5', '6', '7', '8'])
+        && isValidEvidenceEntry(evidences, '1')
+        && isValidEvidenceEntry(evidences, '2')
+        && isValidEvidenceEntry(evidences, '3')
+        && isValidEvidenceEntry(evidences, '4')
+        && isValidEvidenceEntry(evidences, '5')
+        && isValidEvidenceEntry(evidences, '6')
+        && isValidEvidenceEntry(evidences, '7')
+        && isValidEvidenceEntry(evidences, '8');
+    }
+
+    function isValidQuizRecord(rec) {
+      return rec is map
+        && (!('score' in rec) || (rec.score is number && rec.score >= 0 && rec.score <= 100))
+        && (!('passed' in rec) || rec.passed is bool)
+        && (!('answers' in rec) || (rec.answers is list && rec.answers.size() <= 10 && (rec.answers.size() == 0 || rec.answers[0] is number)));
+    }
+
+    function isValidQuizEntry(quizResults, key) {
+      return !(key in quizResults) || isValidQuizRecord(quizResults[key]);
+    }
+
+    function isValidQuizResultsMap(quizResults) {
+      return quizResults is map
+        && quizResults.size() <= 8
+        && quizResults.keys().hasOnly(['1', '2', '3', '4', '5', '6', '7', '8'])
+        && isValidQuizEntry(quizResults, '1')
+        && isValidQuizEntry(quizResults, '2')
+        && isValidQuizEntry(quizResults, '3')
+        && isValidQuizEntry(quizResults, '4')
+        && isValidQuizEntry(quizResults, '5')
+        && isValidQuizEntry(quizResults, '6')
+        && isValidQuizEntry(quizResults, '7')
+        && isValidQuizEntry(quizResults, '8');
+    }
+
+    // Bitácora persistida como JSON validado: entradas fechadas por sesión.
+    function isValidBitacoraJson(value) {
+      return !('bitacoraJson' in value)
+        || (value.bitacoraJson is string && value.bitacoraJson.size() <= 60000);
+    }
+
+    // Una ficha de evaluación docente por sesión (S1 a S8).
+    function isValidTeacherEvaluation(rec) {
+      return rec is map
+        && (!('sessionId' in rec) || (rec.sessionId is number && rec.sessionId >= 1 && rec.sessionId <= 8))
+        && (!('status' in rec) || (rec.status is string && rec.status in ['pending', 'in_review', 'approved', 'needs_work']))
+        && (!('score' in rec) || (rec.score is number && rec.score >= 0 && rec.score <= 100))
+        && (!('strengths' in rec) || (rec.strengths is string && rec.strengths.size() <= 1000))
+        && (!('improvements' in rec) || (rec.improvements is string && rec.improvements.size() <= 1000))
+        && (!('feedback' in rec) || (rec.feedback is string && rec.feedback.size() <= 2000))
+        && (!('reviewedChecklist' in rec) || rec.reviewedChecklist is bool)
+        && (!('reviewedQuiz' in rec) || rec.reviewedQuiz is bool)
+        && (!('reviewedBitacora' in rec) || rec.reviewedBitacora is bool)
+        && (!('evaluatedAt' in rec) || (rec.evaluatedAt is string && rec.evaluatedAt.size() <= 50))
+        && (!('updatedAt' in rec) || (rec.updatedAt is string && rec.updatedAt.size() <= 50));
+    }
+
+    function isValidTeacherEvaluationEntry(evaluations, key) {
+      return !(key in evaluations) || isValidTeacherEvaluation(evaluations[key]);
+    }
+
+    function isValidTeacherEvaluationsMap(evaluations) {
+      return evaluations is map
+        && evaluations.size() <= 8
+        && evaluations.keys().hasOnly(['1', '2', '3', '4', '5', '6', '7', '8'])
+        && isValidTeacherEvaluationEntry(evaluations, '1')
+        && isValidTeacherEvaluationEntry(evaluations, '2')
+        && isValidTeacherEvaluationEntry(evaluations, '3')
+        && isValidTeacherEvaluationEntry(evaluations, '4')
+        && isValidTeacherEvaluationEntry(evaluations, '5')
+        && isValidTeacherEvaluationEntry(evaluations, '6')
+        && isValidTeacherEvaluationEntry(evaluations, '7')
+        && isValidTeacherEvaluationEntry(evaluations, '8');
+    }
+
+    function isValidPreferences(prefs) {
+      return prefs is map
+        && (!('fontSizeLevel' in prefs) || (prefs.fontSizeLevel is number && prefs.fontSizeLevel >= -1 && prefs.fontSizeLevel <= 2))
+        && (!('ttsEngine' in prefs) || (prefs.ttsEngine is string && prefs.ttsEngine in ['gemini', 'browser']))
+        && (!('voiceTone' in prefs) || (prefs.voiceTone is string && prefs.voiceTone in ['warm_educator', 'enthusiastic', 'calm']))
+        && (!('speechSpeed' in prefs) || (prefs.speechSpeed is number && prefs.speechSpeed >= 0.5 && prefs.speechSpeed <= 2.0))
+        && (!('speechPitch' in prefs) || (prefs.speechPitch is number && prefs.speechPitch >= 0.5 && prefs.speechPitch <= 2.0))
+        && (!('voiceName' in prefs) || (prefs.voiceName is string && prefs.voiceName.size() <= 120))
+        && (!('autoRead' in prefs) || (prefs.autoRead is bool));
+    }
+
+    function hasAllowedNotebookCreateKeys(data) {
+      return data.keys().hasOnly([
+        'studentUid',
+        'studentName',
+        'brandName',
+        'completedSessions',
+        'completedChecklist',
+        'completedExercises',
+        'quizResults',
+        'evidences',
+        'validatedCheckpoints',
+        'bitacoraJson',
+        'teacherEvaluations',
+        'preferences',
+        'createdAt',
+        'updatedAt'
+      ]);
+    }
+
+    function isValidNotebook(data, userId) {
+      return data.keys().hasAll([
+          'studentName',
+          'brandName',
+          'completedSessions',
+          'completedChecklist',
+          'validatedCheckpoints'
+        ])
+        && (!('studentUid' in data) || (
+          data.studentUid is string
+          && isValidId(data.studentUid)
+          && (data.studentUid == userId || isAdmin())
+        ))
+        && data.studentName is string
+        && data.studentName.size() >= 1
+        && data.studentName.size() <= 100
+        && data.brandName is string
+        && data.brandName.size() >= 1
+        && data.brandName.size() <= 120
+        && data.completedSessions is list
+        && data.completedSessions.size() <= 8
+        && (data.completedSessions.size() == 0 || data.completedSessions[0] is number)
+        && data.completedChecklist is list
+        && data.completedChecklist.size() <= 50
+        && (data.completedChecklist.size() == 0 || data.completedChecklist[0] is string)
+        && (!('completedExercises' in data) || (
+          data.completedExercises is list
+          && data.completedExercises.size() <= 40
+          && (data.completedExercises.size() == 0 || data.completedExercises[0] is string)
+        ))
+        && (!('quizResults' in data) || isValidQuizResultsMap(data.quizResults))
+        && data.validatedCheckpoints is list
+        && data.validatedCheckpoints.size() <= 10
+        && (data.validatedCheckpoints.size() == 0 || data.validatedCheckpoints[0] is string)
+        && (!('evidences' in data) || isValidEvidencesMap(data.evidences))
+        && isValidBitacoraJson(data)
+        && (!('teacherEvaluations' in data) || isValidTeacherEvaluationsMap(data.teacherEvaluations))
+        && (!('preferences' in data) || isValidPreferences(data.preferences));
+    }
+
+    // =========================================================================
+    // STUDENT NOTEBOOKS COLLECTION (/notebooks/{userId})
+    // =========================================================================
+    match /notebooks/{userId} {
+      allow get: if (isOwner(userId) || isAdmin()) && isValidId(userId);
+      allow list: if isAdmin();
+
+      allow create: if (isOwner(userId) || isAdmin())
+        && isValidId(userId)
+        && hasAllowedNotebookCreateKeys(incoming())
+        && isValidNotebook(incoming(), userId)
+        && 'studentUid' in incoming()
+        && incoming().studentUid == userId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if (isOwner(userId) || isAdmin())
+        && isValidId(userId)
+        && isValidNotebook(incoming(), userId)
+        && (!('studentUid' in existing()) || incoming().studentUid == existing().studentUid || isAdmin())
+        && (!('createdAt' in existing()) || incoming().createdAt == existing().createdAt)
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'studentUid',
+          'studentName',
+          'brandName',
+          'completedSessions',
+          'completedChecklist',
+          'completedExercises',
+          'quizResults',
+          'evidences',
+          'validatedCheckpoints',
+          'bitacoraJson',
+          'teacherEvaluations',
+          'preferences',
+          'updatedAt'
+        ]);
+
+      allow delete: if false;
+    }
+  }
+}

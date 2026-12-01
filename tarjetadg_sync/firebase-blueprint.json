@@ -1,0 +1,96 @@
+{
+  "entities": {
+    "StudentNotebook": {
+      "title": "StudentNotebook",
+      "description": "Progreso y bitácora de campo de un estudiante de diseño gráfico y marca personal, incluyendo sesiones completadas, checklist de 70m, ejercicios interactivos, resultados de quizzes, evidencias, bitácora de escritos, validaciones docentes y preferencias de accesibilidad.",
+      "type": "object",
+      "properties": {
+        "studentUid": {
+          "type": "string",
+          "description": "UID de Firebase Auth del estudiante propietario del cuaderno.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "studentName": {
+          "type": "string",
+          "description": "Nombre completo del estudiante para su dossier técnico y perfil.",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "brandName": {
+          "type": "string",
+          "description": "Nombre del proyecto de marca personal del estudiante.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "completedSessions": {
+          "type": "array",
+          "description": "Lista de identificadores numéricos de las sesiones completadas (1 a 8)."
+        },
+        "completedChecklist": {
+          "type": "array",
+          "description": "Lista de identificadores de ítems del plan de trabajo completados."
+        },
+        "completedExercises": {
+          "type": "array",
+          "description": "Lista de identificadores de bloques de ejercicios interactivos completados."
+        },
+        "quizResults": {
+          "type": "object",
+          "description": "Mapa de resultados de quiz por identificador de sesión ('1' a '8'). Cada entrada incluye puntaje, respuestas e indicación de aprobación."
+        },
+        "evidences": {
+          "type": "object",
+          "description": "Mapa de escritos de evidencias y enlaces por identificador de sesión ('1' a '8'). Cada texto tiene un límite de 3000 caracteres."
+        },
+        "validatedCheckpoints": {
+          "type": "array",
+          "description": "Códigos de puntos de control validados por el docente (CP-1, CP-2, CP-3)."
+        },
+        "bitacoraJson": {
+          "type": "string",
+          "description": "Historial serializado en JSON de las entradas de la bitácora de campo del estudiante con reflexiones ('¿Qué hice?', '¿Qué aprendí?', '¿Qué me costó?'), fecha, sesión y enlaces de archivos (hasta 60.000 caracteres).",
+          "maxLength": 60000
+        },
+        "teacherEvaluations": {
+          "type": "object",
+          "description": "Mapa de fichas de evaluación pedagógica del docente por sesión ('1' a '8'), con estado, calificación, fortalezas, mejoras y retroalimentación escrita."
+        },
+        "preferences": {
+          "type": "object",
+          "description": "Configuración de accesibilidad DUA (tamaño de fuente, velocidad, tono, motor TTS y lectura automática)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Marca de tiempo de creación del cuaderno en Firestore (serverTimestamp)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Marca de tiempo de la última sincronización en Firestore (serverTimestamp)."
+        }
+      },
+      "required": [
+        "studentUid",
+        "studentName",
+        "brandName",
+        "completedSessions",
+        "completedChecklist",
+        "evidences",
+        "validatedCheckpoints",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/notebooks/{userId}": {
+      "schema": {
+        "$ref": "#/entities/StudentNotebook"
+      },
+      "description": "Documento privado del cuaderno de cada estudiante, indexado por su UID de Firebase Auth. Contiene su progreso, escritos de bitácora y evaluaciones docentes."
+    }
+  }
+}
