@@ -1,8 +1,10 @@
 import {
+  collection,
   doc,
   setDoc,
   updateDoc,
   getDocFromServer,
+  getDocs,
   onSnapshot,
   serverTimestamp,
   Unsubscribe,
@@ -595,6 +597,152 @@ export async function updateStudentNotebook(uid: string, payload: NotebookPayloa
         }
       }
     }
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
+export const TEACHER_EMAIL = 'mebolanos@cem.edu.co';
+
+export function isTeacherEmail(email?: string | null, emailVerified?: boolean | null): boolean {
+  if (!email || emailVerified === false) return false;
+  return email.trim().toLowerCase() === TEACHER_EMAIL;
+}
+
+export function formatFirestoreSyncError(error: unknown): string {
+  const rawMessage = error instanceof Error ? error.message : String(error || 'Error desconocido');
+  let detail = rawMessage;
+  try {
+    const parsed = JSON.parse(rawMessage) as { error?: string };
+    if (parsed && typeof parsed.error === 'string') {
+      detail = parsed.error;
+    }
+  } catch {
+    // Usar rawMessage directamente si no es JSON
+  }
+
+  const lower = detail.toLowerCase();
+  if (lower.includes('permission') || lower.includes('insufficient')) {
+    return `Sin permisos en Firestore para esta operación. Verifica que iniciaste sesión con el correo docente autorizado (${TEACHER_EMAIL}) y que tu correo esté verificado.`;
+  }
+  if (lower.includes('offline') || lower.includes('network') || lower.includes('unavailable')) {
+    return 'No hay conexión estable con la nube en este momento. Reintenta cuando recuperes internet.';
+  }
+  return detail || 'Ocurrió un error al sincronizar con la nube.';
+}
+
+export interface StudentNotebookRecord {
+  uid: string;
+  studentName: string;
+  brandName: string;
+  completedSessions: number[];
+  completedChecklist: string[];
+  completedExercises: string[];
+  quizResults: Record<number, QuizResultRecord>;
+  evidences: Record<number, string>;
+  validatedCheckpoints: string[];
+  bitacora: BitacoraEntry[];
+  teacherEvaluations: Record<number, TeacherEvaluation>;
+  updatedAtIso: string;
+}
+
+function parseRawNotebookDoc(uid: string, raw: Record<string, unknown>): StudentNotebookRecord {
+  const evidencesMap: Record<number, string> = {};
+  if (raw.evidences && typeof raw.evidences === 'object') {
+    const evObj = raw.evidences as Record<string, unknown>;
+    for (const key of VALID_SESSION_KEYS) {
+      if (typeof evObj[key] === 'string') {
+        evidencesMap[Number(key)] = evObj[key] as string;
+      }
+    }
+  }
+
+  const quizResultsMap: Record<number, QuizResultRecord> = {};
+  if (raw.quizResults && typeof raw.quizResults === 'object') {
+    const qrObj = raw.quizResults as Record<string, unknown>;
+    for (const key of VALID_SESSION_KEYS) {
+      const item = qrObj[key];
+      if (item && typeof item === 'object') {
+        const rec = item as Record<string, unknown>;
+        quizResultsMap[Number(key)] = {
+          score: typeof rec.score === 'number' ? rec.score : 0,
+          answers: Array.isArray(rec.answers) ? (rec.answers as number[]) : [],
+          passed: Boolean(rec.passed),
+        };
+      }
+    }
+  }
+
+  const teacherEvaluationsMap: Record<number, TeacherEvaluation> = {};
+  if (raw.teacherEvaluations && typeof raw.teacherEvaluations === 'object') {
+    const clean = sanitizeTeacherEvaluations(
+      raw.teacherEvaluations as Record<string, TeacherEvaluation>
+    );
+    for (const key of VALID_SESSION_KEYS) {
+      if (clean[key]) teacherEvaluationsMap[Number(key)] = clean[key];
+    }
+  }
+
+  let updatedAtIso = '';
+  const rawUpdated = raw.updatedAt as { toDate?: () => Date } | string | undefined;
+  if (rawUpdated && typeof rawUpdated === 'object' && typeof rawUpdated.toDate === 'function') {
+    updatedAtIso = rawUpdated.toDate().toISOString();
+  } else if (typeof rawUpdated === 'string') {
+    updatedAtIso = rawUpdated;
+  }
+
+  return {
+    uid,
+    studentName: typeof raw.studentName === 'string' ? raw.studentName : 'Estudiante Ekirayá',
+    brandName: typeof raw.brandName === 'string' ? raw.brandName : 'Mi Marca Personal 2025',
+    completedSessions: Array.isArray(raw.completedSessions) ? (raw.completedSessions as number[]) : [],
+    completedChecklist: Array.isArray(raw.completedChecklist) ? (raw.completedChecklist as string[]) : [],
+    completedExercises: Array.isArray(raw.completedExercises) ? (raw.completedExercises as string[]) : [],
+    quizResults: quizResultsMap,
+    evidences: evidencesMap,
+    validatedCheckpoints: Array.isArray(raw.validatedCheckpoints) ? (raw.validatedCheckpoints as string[]) : [],
+    bitacora: migrateEvidencesToBitacora(evidencesMap, parseBitacoraJson(raw.bitacoraJson)),
+    teacherEvaluations: teacherEvaluationsMap,
+    updatedAtIso,
+  };
+}
+
+export async function fetchAllStudentNotebooks(): Promise<StudentNotebookRecord[]> {
+  const path = 'notebooks';
+  try {
+    const snapshot = await getDocs(collection(db, path));
+    const records: StudentNotebookRecord[] = [];
+    snapshot.forEach((docSnap) => {
+      records.push(parseRawNotebookDoc(docSnap.id, docSnap.data() as Record<string, unknown>));
+    });
+    return records;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, path);
+  }
+}
+
+export async function saveTeacherNotebookReview(
+  studentUid: string,
+  teacherEvaluations: Record<number, TeacherEvaluation>,
+  validatedCheckpoints?: string[]
+): Promise<void> {
+  const path = `notebooks/${studentUid}`;
+  const docRef = doc(db, 'notebooks', studentUid);
+  const cleanEvaluations = sanitizeTeacherEvaluations(teacherEvaluations);
+
+  const updatePayload: Record<string, unknown> = {
+    teacherEvaluations: cleanEvaluations,
+    updatedAt: serverTimestamp(),
+  };
+
+  if (validatedCheckpoints) {
+    updatePayload.validatedCheckpoints = Array.from(
+      new Set(validatedCheckpoints.filter((c) => typeof c === 'string' && c.length > 0))
+    ).slice(0, 10);
+  }
+
+  try {
+    await updateDoc(docRef, updatePayload);
+  } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, path);
   }
 }

@@ -30,6 +30,7 @@ import {
   sanitizeBitacora,
   migrateEvidencesToBitacora,
   mergeNotebooks,
+  isTeacherEmail,
   type NotebookPayload,
 } from './services/notebookSyncService';
 import { curriculumData, allFlatSessions } from './data/curriculumData';
@@ -148,6 +149,13 @@ export default function App() {
   const [authLoading, setAuthLoading] = useState<boolean>(false);
   const [syncStatus, setSyncStatus] = useState<SyncStatus>('local');
   const [syncNotice, setSyncNotice] = useState<string | null>(null);
+  const isTeacher = isTeacherEmail(user?.email, user?.emailVerified);
+
+  useEffect(() => {
+    if (!isTeacher && appView === 'teacher') {
+      setAppView('overview');
+    }
+  }, [isTeacher, appView]);
 
   const hasCloudDocRef = React.useRef<boolean>(false);
   const lastCloudJsonRef = React.useRef<string>('');
@@ -774,6 +782,7 @@ export default function App() {
         isPlaying={isPlaying}
         onToggleTTS={handleToggleTTS}
         user={user}
+        isTeacher={isTeacher}
         authLoading={authLoading}
         syncStatus={syncStatus}
         onSignIn={handleGoogleSignIn}
@@ -1196,7 +1205,7 @@ export default function App() {
           />
         )}
 
-        {appView === 'teacher' && (
+        {appView === 'teacher' && isTeacher && (
           <TeacherTrackingModal
             embedded
             isOpen
@@ -1209,6 +1218,10 @@ export default function App() {
             quizResults={quizResults}
             bitacora={bitacora}
             availabilityLabel={bitacoraAvailability}
+            isAuthorizedTeacher={isTeacher}
+            teacherEmail={user?.email}
+            currentUserUid={user?.uid}
+            onSyncOwnValidatedCheckpoints={setValidatedCheckpoints}
           />
         )}
       </main>
@@ -1226,7 +1239,7 @@ export default function App() {
         activeView={appView}
         onNavigate={handleNavigate}
         onHelp={() => setIsHelpOpen(true)}
-        showTeacher={Boolean(user)}
+        showTeacher={isTeacher}
       />
 
       <AudioSettingsModal

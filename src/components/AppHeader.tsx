@@ -30,6 +30,7 @@ interface AppHeaderProps {
   isPlaying: boolean;
   onToggleTTS: () => void;
   user: User | null;
+  isTeacher: boolean;
   authLoading: boolean;
   syncStatus: SyncLabel;
   onSignIn: () => void;
@@ -37,11 +38,16 @@ interface AppHeaderProps {
   onOpenHelp: () => void;
 }
 
-const NAV_ITEMS: Array<{ id: AppView; label: string; icon: React.ComponentType<{ className?: string }> }> = [
+const NAV_ITEMS: Array<{
+  id: AppView;
+  label: string;
+  icon: React.ComponentType<{ className?: string }>;
+  teacherOnly?: boolean;
+}> = [
   { id: 'overview', label: 'Inicio', icon: Home },
   { id: 'sessions', label: 'Sesión', icon: Map },
   { id: 'progress', label: 'Logros', icon: Trophy },
-  { id: 'teacher', label: 'Docentes', icon: ShieldCheck },
+  { id: 'teacher', label: 'Docentes', icon: ShieldCheck, teacherOnly: true },
 ];
 
 export const AppHeader: React.FC<AppHeaderProps> = ({
@@ -56,6 +62,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
   isPlaying,
   onToggleTTS,
   user,
+  isTeacher,
   authLoading,
   syncStatus,
   onSignIn,
@@ -95,7 +102,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
 
         {user && (
           <nav className="hidden lg:flex items-center gap-1.5 rounded-2xl bg-slate-100 dark:bg-slate-800 p-1.5" aria-label="Navegación principal">
-            {NAV_ITEMS.map((item) => {
+            {NAV_ITEMS.filter((item) => !item.teacherOnly || isTeacher).map((item) => {
               const Icon = item.icon;
               const isActive = appView === item.id;
               return (
