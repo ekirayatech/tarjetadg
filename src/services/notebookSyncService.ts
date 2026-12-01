@@ -653,7 +653,7 @@ export function formatFirestoreSyncError(error: unknown): string {
       error?: string;
       operationType?: string;
       path?: string;
-      authInfo?: { email?: string | null; emailVerified?: boolean | null };
+      authInfo?: { userId?: string | null; email?: string | null; emailVerified?: boolean | null };
     };
     if (parsed && typeof parsed.error === 'string') {
       detail = parsed.error;
@@ -661,8 +661,8 @@ export function formatFirestoreSyncError(error: unknown): string {
     if (parsed?.operationType && parsed?.path) {
       opInfo = ` (${parsed.operationType} en ${parsed.path})`;
     }
-    if (parsed?.authInfo?.email) {
-      accountInfo = ` [sesión: ${parsed.authInfo.email}, verificado: ${parsed.authInfo.emailVerified ? 'sí' : 'no'}]`;
+    if (parsed?.authInfo?.email || parsed?.authInfo?.userId) {
+      accountInfo = ` [sesión: ${parsed.authInfo.email || 'sin correo'}, uid: ${parsed.authInfo.userId || 'n/a'}, verificado: ${parsed.authInfo.emailVerified ? 'sí' : 'no'}]`;
     }
   } catch {
     // Usar rawMessage directamente si no es JSON
@@ -670,7 +670,7 @@ export function formatFirestoreSyncError(error: unknown): string {
 
   const lower = detail.toLowerCase();
   if (lower.includes('permission') || lower.includes('insufficient')) {
-    return `Sin permisos en Firestore para esta operación${opInfo}${accountInfo}. Verifica que iniciaste sesión con el correo docente autorizado (${TEACHER_EMAIL}) y recarga la página.`;
+    return `Sin permisos en Firestore para esta operación${opInfo}${accountInfo}. Recarga la página e inténtalo nuevamente.`;
   }
   if (lower.includes('offline') || lower.includes('network') || lower.includes('unavailable')) {
     return 'No hay conexión estable con la nube en este momento. Reintenta cuando recuperes internet.';

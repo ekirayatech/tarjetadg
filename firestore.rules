@@ -29,7 +29,9 @@ service cloud.firestore {
     }
 
     function isVerifiedUser() {
-      return isSignedIn() && request.auth.token.email_verified == true;
+      return isSignedIn()
+        && 'email_verified' in request.auth.token
+        && request.auth.token.email_verified == true;
     }
 
     function isOwner(userId) {
@@ -38,11 +40,10 @@ service cloud.firestore {
 
     // Docente guía / administrador pedagógico del colegio
     function isAdmin() {
-      return isSignedIn()
+      return isVerifiedUser()
         && 'email' in request.auth.token
         && request.auth.token.email is string
-        && request.auth.token.email.lower() == 'mebolanos@cem.edu.co'
-        && request.auth.token.email_verified == true;
+        && request.auth.token.email.lower() == 'mebolanos@cem.edu.co';
     }
 
     // =========================================================================
@@ -249,11 +250,12 @@ service cloud.firestore {
 
       allow update: if resource != null
         && isValidId(userId)
+        && 'updatedAt' in incoming()
         && incoming().updatedAt == request.time
         && (
           (isOwner(userId)
             && isValidNotebook(incoming(), userId)
-            && (!('studentUid' in existing()) || incoming().studentUid == existing().studentUid)
+            && (!('studentUid' in existing()) || !(existing().studentUid is string) || incoming().studentUid == existing().studentUid)
             && (!('createdAt' in existing()) || incoming().createdAt == existing().createdAt)
             && incoming().diff(existing()).affectedKeys().hasOnly([
               'studentUid',
