@@ -347,12 +347,13 @@ export default function App() {
             setStudentName(user.displayName);
           }
           const clean = sanitizeNotebookPayload(initial);
-          lastCloudJsonRef.current = JSON.stringify(clean);
           try {
             setSyncStatus('saving');
             await createStudentNotebook(user.uid, clean);
             hasCloudDocRef.current = true;
+            lastCloudJsonRef.current = JSON.stringify(clean);
             setSyncStatus('synced');
+            setSyncNotice(null);
           } catch (err) {
             setSyncStatus('error');
             const msg = err instanceof Error ? err.message : '';
@@ -369,6 +370,7 @@ export default function App() {
           const merged = mergeNotebooks(latestPayloadRef.current, cloudData);
           const cleanMerged = sanitizeNotebookPayload(merged);
           const cleanJson = JSON.stringify(cleanMerged);
+          const rawCloudJson = JSON.stringify(sanitizeNotebookPayload(cloudData));
           const mergedEvaluations = mergeTeacherEvaluations(
             allFlatSessions,
             cleanMerged.teacherEvaluations || {}
@@ -377,9 +379,10 @@ export default function App() {
             ...cleanMerged,
             teacherEvaluations: mergedEvaluations,
           });
+          const stateAlignedJson = JSON.stringify(stateAlignedClean);
 
           hasCloudDocRef.current = true;
-          lastCloudJsonRef.current = JSON.stringify(stateAlignedClean);
+          lastCloudJsonRef.current = cleanJson === rawCloudJson ? stateAlignedJson : rawCloudJson;
 
           setStudentName(cleanMerged.studentName);
           setBrandName(cleanMerged.brandName);
@@ -399,15 +402,26 @@ export default function App() {
           setSpeechPitch(cleanMerged.preferences.speechPitch);
           setVoiceName(cleanMerged.preferences.voiceName);
           setAutoRead(cleanMerged.preferences.autoRead);
-          setSyncStatus('synced');
 
-          const rawCloudJson = JSON.stringify(sanitizeNotebookPayload(cloudData));
           if (cleanJson !== rawCloudJson) {
+            setSyncStatus('saving');
             try {
               await updateStudentNotebook(user.uid, cleanMerged);
-            } catch {
-              // El debounce automático reintentará
+              lastCloudJsonRef.current = stateAlignedJson;
+              setSyncStatus('synced');
+              setSyncNotice(null);
+            } catch (err) {
+              setSyncStatus('error');
+              const msg = err instanceof Error ? err.message : '';
+              if (msg.includes('Quota exceeded')) {
+                setSyncNotice('Se alcanzó la cuota diaria gratuita de la nube. Tu avance local permanece guardado.');
+              } else {
+                setSyncNotice(formatFirestoreSyncError(err));
+              }
             }
+          } else {
+            setSyncStatus('synced');
+            setSyncNotice(null);
           }
         }
       },
@@ -443,6 +457,7 @@ export default function App() {
         await updateStudentNotebook(user.uid, clean);
         lastCloudJsonRef.current = serialized;
         setSyncStatus('synced');
+        setSyncNotice(null);
       } catch (err) {
         setSyncStatus('error');
         const msg = err instanceof Error ? err.message : '';
@@ -468,10 +483,22 @@ export default function App() {
       const serialized = JSON.stringify(clean);
       if (serialized === lastCloudJsonRef.current) return;
       if (syncTimerRef.current) clearTimeout(syncTimerRef.current);
-      lastCloudJsonRef.current = serialized;
-      void updateStudentNotebook(user.uid, clean).catch(() => {
-        // Persistido localmente como respaldo
-      });
+      setSyncStatus('saving');
+      void updateStudentNotebook(user.uid, clean)
+        .then(() => {
+          lastCloudJsonRef.current = serialized;
+          setSyncStatus('synced');
+          setSyncNotice(null);
+        })
+        .catch((err) => {
+          setSyncStatus('error');
+          const msg = err instanceof Error ? err.message : '';
+          if (msg.includes('Quota exceeded')) {
+            setSyncNotice('Se alcanzó la cuota diaria gratuita de la nube. Tu avance local permanece guardado.');
+          } else {
+            setSyncNotice(formatFirestoreSyncError(err));
+          }
+        });
     };
 
     const handleVisibilityChange = () => {
@@ -502,6 +529,7 @@ export default function App() {
       }
       lastCloudJsonRef.current = JSON.stringify(clean);
       setSyncStatus('synced');
+      setSyncNotice(null);
     } catch (err) {
       setSyncStatus('error');
       const msg = err instanceof Error ? err.message : '';
@@ -801,7 +829,7 @@ export default function App() {
     syncStatus === 'saving' || syncStatus === 'loading'
       ? { label: 'Guardando en la nube…', tone: 'busy' as const }
       : syncStatus === 'error'
-      ? { label: 'Guardado en este equipo; se sincronizará al volver la conexión', tone: 'error' as const }
+      ? { label: 'Error al guardar en la nube (respaldo local activo)', tone: 'error' as const }
       : { label: 'Guardado en la nube', tone: 'ok' as const };
 
   if (!authReady) {
@@ -854,20 +882,31 @@ export default function App() {
       />
 
       {syncNotice && (
-        <div className="no-print bg-amber-50 dark:bg-amber-950/40 border-b border-amber-200 dark:border-amber-900 flex-none">
-          <div className="w-full px-4 sm:px-6 lg:px-8 py-1.5 flex items-center justify-between gap-2 text-[11px] text-amber-900 dark:text-amber-200">
-            <div className="flex items-center gap-1.5">
-              <AlertCircle className="w-3.5 h-3.5 text-amber-600 shrink-0" />
-              <span>{syncNotice}</span>
+        <div className="no-print bg-rose-50 dark:bg-rose-950/40 border-b border-rose-200 dark:border-rose-900 flex-none" role="alert">
+          <div className="w-full px-4 sm:px-6 lg:px-8 py-2 flex items-center justify-between gap-2 text-[11px] text-rose-900 dark:text-rose-200">
+            <div className="flex items-center gap-1.5 min-w-0">
+              <AlertCircle className="w-3.5 h-3.5 text-rose-600 shrink-0" />
+              <span className="break-words">{syncNotice}</span>
             </div>
-            <button
-              type="button"
-              onClick={() => setSyncNotice(null)}
-              aria-label="Cerrar aviso"
-              className="min-h-[32px] text-amber-600 hover:text-amber-800 dark:text-amber-300"
-            >
-              <X className="w-3.5 h-3.5" />
-            </button>
+            <div className="flex items-center gap-2 shrink-0">
+              {syncStatus === 'error' && user && (
+                <button
+                  type="button"
+                  onClick={() => void handleForceSave().catch(() => {})}
+                  className="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-rose-300 dark:border-rose-700 text-rose-800 dark:text-rose-200 font-bold hover:bg-rose-100 cursor-pointer"
+                >
+                  Reintentar
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setSyncNotice(null)}
+                aria-label="Cerrar aviso"
+                className="min-h-[32px] text-rose-600 hover:text-rose-800 dark:text-rose-300 cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
           </div>
         </div>
       )}

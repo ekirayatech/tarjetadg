@@ -35,6 +35,7 @@ export enum OperationType {
 
 export interface FirestoreErrorInfo {
   error: string;
+  errorCode?: string | null;
   operationType: OperationType;
   path: string | null;
   authInfo: {
@@ -57,6 +58,7 @@ export function handleFirestoreError(
 ): never {
   const errInfo: FirestoreErrorInfo = {
     error: error instanceof Error ? error.message : String(error),
+    errorCode: (error as { code?: string } | null)?.code || null,
     authInfo: {
       userId: auth.currentUser?.uid,
       email: auth.currentUser?.email,

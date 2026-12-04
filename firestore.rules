@@ -43,7 +43,8 @@ service cloud.firestore {
       return isVerifiedUser()
         && 'email' in request.auth.token
         && request.auth.token.email is string
-        && request.auth.token.email.lower() == 'mebolanos@cem.edu.co';
+        && (request.auth.token.email == 'mebolanos@cem.edu.co'
+          || request.auth.token.email.lower() == 'mebolanos@cem.edu.co');
     }
 
     // =========================================================================
@@ -256,7 +257,7 @@ service cloud.firestore {
           (isOwner(userId)
             && isValidNotebook(incoming(), userId)
             && (!('studentUid' in existing()) || !(existing().studentUid is string) || incoming().studentUid == existing().studentUid)
-            && (!('createdAt' in existing()) || incoming().createdAt == existing().createdAt)
+            && (!('createdAt' in existing()) || ('createdAt' in incoming() && incoming().createdAt == existing().createdAt))
             && incoming().diff(existing()).affectedKeys().hasOnly([
               'studentUid',
               'studentName',
@@ -276,7 +277,7 @@ service cloud.firestore {
           ||
           (isAdmin()
             && isValidTeacherReviewUpdate(incoming())
-            && (!('createdAt' in existing()) || incoming().createdAt == existing().createdAt)
+            && (!('createdAt' in existing()) || ('createdAt' in incoming() && incoming().createdAt == existing().createdAt))
             && incoming().diff(existing()).affectedKeys().hasOnly([
               'teacherEvaluations',
               'validatedCheckpoints',
@@ -285,8 +286,8 @@ service cloud.firestore {
           ||
           (isAdmin()
             && isValidNotebook(incoming(), userId)
-            && (!('studentUid' in existing()) || incoming().studentUid == existing().studentUid || isAdmin())
-            && (!('createdAt' in existing()) || incoming().createdAt == existing().createdAt)
+            && (!('studentUid' in existing()) || !(existing().studentUid is string) || incoming().studentUid == existing().studentUid || isAdmin())
+            && (!('createdAt' in existing()) || ('createdAt' in incoming() && incoming().createdAt == existing().createdAt))
             && incoming().diff(existing()).affectedKeys().hasOnly([
               'studentUid',
               'studentName',

@@ -115,6 +115,13 @@ export const TeacherTrackingModal: React.FC<TeacherTrackingModalProps> = ({
   const [expandedId, setExpandedId] = useState<number | null>(sessions[0]?.id ?? null);
 
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pendingSaveRef = useRef<(() => Promise<void>) | null>(null);
+  const lastSaveArgsRef = useRef<{
+    targetUid: string;
+    nextEvaluations: Record<number, TeacherEvaluation>;
+    nextCheckpoints?: string[];
+  } | null>(null);
+  const isMountedRef = useRef<boolean>(true);
 
   const loadRoster = useCallback(async () => {
     if (!isAuthorizedTeacher) return;
@@ -155,8 +162,18 @@ export const TeacherTrackingModal: React.FC<TeacherTrackingModalProps> = ({
   }, [isOpen, onClose, embedded]);
 
   useEffect(() => {
+    isMountedRef.current = true;
     return () => {
-      if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+      isMountedRef.current = false;
+      if (saveTimerRef.current) {
+        clearTimeout(saveTimerRef.current);
+        saveTimerRef.current = null;
+      }
+      if (pendingSaveRef.current) {
+        const flush = pendingSaveRef.current;
+        pendingSaveRef.current = null;
+        void flush();
+      }
     };
   }, []);
 
@@ -218,11 +235,16 @@ export const TeacherTrackingModal: React.FC<TeacherTrackingModalProps> = ({
     nextCheckpoints?: string[],
     immediate = false
   ) => {
-    if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+    if (saveTimerRef.current) {
+      clearTimeout(saveTimerRef.current);
+      saveTimerRef.current = null;
+    }
+    lastSaveArgsRef.current = { targetUid, nextEvaluations, nextCheckpoints };
     setSaveState('saving');
     setSaveError(null);
 
     const runSave = async () => {
+      pendingSaveRef.current = null;
       try {
         await saveTeacherNotebookReview(targetUid, nextEvaluations, nextCheckpoints);
         if (currentUserUid && targetUid === currentUserUid) {
@@ -231,17 +253,25 @@ export const TeacherTrackingModal: React.FC<TeacherTrackingModalProps> = ({
             onSyncOwnValidatedCheckpoints(nextCheckpoints);
           }
         }
-        setSaveState('saved');
+        if (isMountedRef.current) {
+          setSaveState('saved');
+          setSaveError(null);
+        }
       } catch (err) {
-        setSaveState('error');
-        setSaveError(formatFirestoreSyncError(err));
+        if (isMountedRef.current) {
+          setSaveState('error');
+          setSaveError(formatFirestoreSyncError(err));
+        }
       }
     };
 
     if (immediate) {
+      pendingSaveRef.current = null;
       void runSave();
     } else {
+      pendingSaveRef.current = runSave;
       saveTimerRef.current = setTimeout(() => {
+        saveTimerRef.current = null;
         void runSave();
       }, 450);
     }
@@ -646,8 +676,27 @@ export const TeacherTrackingModal: React.FC<TeacherTrackingModalProps> = ({
                       </div>
 
                       {saveError && (
-                        <div className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800">
-                          {saveError}
+                        <div className="rounded-xl border border-rose-200 bg-rose-50 dark:bg-rose-950/30 dark:border-rose-900 px-3 py-2 text-xs text-rose-800 dark:text-rose-200 flex items-center justify-between gap-3" role="alert">
+                          <span className="break-words">{saveError}</span>
+                          {lastSaveArgsRef.current && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const last = lastSaveArgsRef.current;
+                                if (last) {
+                                  persistStudentUpdate(
+                                    last.targetUid,
+                                    last.nextEvaluations,
+                                    last.nextCheckpoints,
+                                    true
+                                  );
+                                }
+                              }}
+                              className="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-rose-300 dark:border-rose-700 text-rose-800 dark:text-rose-200 font-bold hover:bg-rose-100 cursor-pointer shrink-0"
+                            >
+                              Reintentar guardado
+                            </button>
+                          )}
                         </div>
                       )}
 

@@ -646,17 +646,22 @@ export function isTeacherEmail(email?: string | null, emailVerified?: boolean | 
 export function formatFirestoreSyncError(error: unknown): string {
   const rawMessage = error instanceof Error ? error.message : String(error || 'Error desconocido');
   let detail = rawMessage;
+  let errorCode = '';
   let opInfo = '';
   let accountInfo = '';
   try {
     const parsed = JSON.parse(rawMessage) as {
       error?: string;
+      errorCode?: string | null;
       operationType?: string;
       path?: string;
       authInfo?: { userId?: string | null; email?: string | null; emailVerified?: boolean | null };
     };
     if (parsed && typeof parsed.error === 'string') {
       detail = parsed.error;
+    }
+    if (parsed?.errorCode) {
+      errorCode = parsed.errorCode;
     }
     if (parsed?.operationType && parsed?.path) {
       opInfo = ` (${parsed.operationType} en ${parsed.path})`;
@@ -668,14 +673,15 @@ export function formatFirestoreSyncError(error: unknown): string {
     // Usar rawMessage directamente si no es JSON
   }
 
-  const lower = detail.toLowerCase();
+  const lower = `${errorCode} ${detail}`.toLowerCase();
   if (lower.includes('permission') || lower.includes('insufficient')) {
-    return `Sin permisos en Firestore para esta operación${opInfo}${accountInfo}. Recarga la página e inténtalo nuevamente.`;
+    const codeTag = errorCode ? ` [${errorCode}]` : '';
+    return `Sin permisos en Firestore${codeTag}${opInfo}${accountInfo}. Detalle: ${detail}`;
   }
   if (lower.includes('offline') || lower.includes('network') || lower.includes('unavailable')) {
     return 'No hay conexión estable con la nube en este momento. Reintenta cuando recuperes internet.';
   }
-  return `${detail || 'Ocurrió un error al sincronizar con la nube.'}${opInfo}`;
+  return `${detail || 'Ocurrió un error al sincronizar con la nube.'}${errorCode ? ` [${errorCode}]` : ''}${opInfo}`;
 }
 
 export interface StudentNotebookRecord {

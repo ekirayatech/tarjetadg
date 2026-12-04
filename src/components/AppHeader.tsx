@@ -1,5 +1,6 @@
 import React from 'react';
 import {
+  AlertCircle,
   CheckCircle2,
   CircleHelp,
   GraduationCap,
@@ -73,7 +74,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
     syncStatus === 'saving' || syncStatus === 'loading'
       ? 'Guardando…'
       : syncStatus === 'error'
-      ? 'Sin conexión'
+      ? 'Error al guardar'
       : syncStatus === 'synced'
       ? 'Guardado'
       : 'Este equipo';
@@ -154,14 +155,34 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
             Ayuda
           </button>
           {user ? (
-            <button
-              type="button"
-              onClick={onSignOut}
-              className="inline-flex items-center gap-2 px-3.5 py-2 min-h-[44px] text-xs font-semibold text-white bg-slate-900 dark:bg-sky-600 rounded-xl hover:bg-slate-800 dark:hover:bg-sky-700 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              <LogOut className="w-4 h-4" aria-hidden="true" />
-              <span className="hidden sm:inline">Salir</span>
-            </button>
+            <>
+              <span
+                className={`hidden lg:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-[11px] font-bold border ${
+                  syncStatus === 'error'
+                    ? 'bg-rose-50 dark:bg-rose-950/40 border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300'
+                    : syncStatus === 'saving' || syncStatus === 'loading'
+                    ? 'bg-sky-50 dark:bg-sky-950/40 border-sky-200 dark:border-sky-800 text-sky-700 dark:text-sky-300'
+                    : 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300'
+                }`}
+              >
+                {syncStatus === 'saving' || syncStatus === 'loading' ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                ) : syncStatus === 'error' ? (
+                  <AlertCircle className="w-3.5 h-3.5" aria-hidden="true" />
+                ) : (
+                  <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
+                )}
+                {syncText}
+              </span>
+              <button
+                type="button"
+                onClick={onSignOut}
+                className="inline-flex items-center gap-2 px-3.5 py-2 min-h-[44px] text-xs font-semibold text-white bg-slate-900 dark:bg-sky-600 rounded-xl hover:bg-slate-800 dark:hover:bg-sky-700 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <LogOut className="w-4 h-4" aria-hidden="true" />
+                <span className="hidden sm:inline">Salir</span>
+              </button>
+            </>
           ) : (
             <button
               type="button"
